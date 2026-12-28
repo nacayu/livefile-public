@@ -1,0 +1,374 @@
+/* ============================================================================
+   Reader stylesheet — the single source of truth for document presentation.
+
+   Every HTML/Markdown document is served with this file appended last, so these
+   rules win over anything the document brings along. A document may style its
+   own components (.callout, .sidebar, .kpi), but must not restyle the elements
+   listed below; the server additionally rewrites such document rules through
+   :where() so they can never override this file (see guard_document_css in
+   server.py).
+
+   Colours and surfaces come from the shared theme tokens (--lf-*), declared by
+   theme.css. This file never defines a palette of its own, so a single token
+   switch re-themes every document. Every token reference keeps a literal
+   fallback equal to the light value, so the page still reads correctly if
+   theme.css has not loaded yet.
+
+   The reading layout is the ONLY place that defines the reading page. Do not
+   add a second definition further down: an earlier duplicate is what made the
+   page width and title size disagree between documents.
+   ========================================================================== */
+@import url("code.css");
+html { scroll-behavior: auto; }
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+}
+
+/* ---- Reading layout -------------------------------------------------------- */
+/* Only the body zooms. Dividing width and cap by the same factor keeps the
+   visible column at the selected page width while text grows, so a 160% body
+   never widens the page or creates page-level horizontal scroll. */
+html { --lf-content-zoom: 1; }
+html[data-content-zoom="80"], body[data-content-zoom="80"] { --lf-content-zoom: .8; }
+html[data-content-zoom="90"], body[data-content-zoom="90"] { --lf-content-zoom: .9; }
+html[data-content-zoom="100"], body[data-content-zoom="100"] { --lf-content-zoom: 1; }
+html[data-content-zoom="110"], body[data-content-zoom="110"] { --lf-content-zoom: 1.1; }
+html[data-content-zoom="120"], body[data-content-zoom="120"] { --lf-content-zoom: 1.2; }
+html[data-content-zoom="130"], body[data-content-zoom="130"] { --lf-content-zoom: 1.3; }
+html[data-content-zoom="140"], body[data-content-zoom="140"] { --lf-content-zoom: 1.4; }
+html[data-content-zoom="150"], body[data-content-zoom="150"] { --lf-content-zoom: 1.5; }
+html[data-content-zoom="160"], body[data-content-zoom="160"] { --lf-content-zoom: 1.6; }
+body {
+  box-sizing: border-box;
+  max-width: calc(1120px / var(--lf-content-zoom, 1));
+  width: calc(100% / var(--lf-content-zoom, 1));
+  zoom: var(--lf-content-zoom, 1);
+  margin: 0 auto;
+  padding: clamp(20px, 3vw, 48px);
+  font-family: var(--lf-font-sans, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans SC', sans-serif);
+  font-size: 1rem;
+  line-height: 1.75;
+  color: var(--lf-text, #273447);
+  background: var(--lf-canvas, #ffffff); /* explicit: a themed document must not paint the page under our text colour */
+  accent-color: var(--lf-accent, #315cc5);
+  /* break-word (not anywhere): a long English word in prose breaks only when it
+     cannot fit a line, instead of shattering every cell and label. Long links
+     and code opt back into anywhere below. */
+  overflow-wrap: break-word;
+}
+/* Page width is a separate axis from text measure. Standard keeps the historical
+   1120px column, wide adds room for tables, and full uses the whole iframe. */
+html[data-page-width="wide"] body, body[data-page-width="wide"] {
+  max-width: calc(1440px / var(--lf-content-zoom, 1));
+}
+html[data-page-width="full"] body, body[data-page-width="full"] {
+  max-width: none;
+}
+h1, h2, h3, h4, h5, h6 {
+  color: var(--lf-text, #0f2747);
+  line-height: 1.35;
+  scroll-margin-top: 24px;
+  text-wrap: balance;
+}
+/* !important on the size only: `.hero h1` or `.md-article h1` in a document is a
+   component selector the server intentionally leaves alone, yet a 67px page title
+   next to a 26px one is the inconsistency the reader exists to prevent. */
+h1 { font-size: 1.75rem !important; line-height: 1.3; margin: 1.2em 0 .6em; }
+/* A thin rule under H2 instead of a heavy blue bar: it reads as structure, not
+   decoration, and stays quiet next to the document's own components. */
+h2 { font-size: 1.25rem !important; line-height: 1.35; margin: 1.6em 0 .5em; padding-bottom: .3em; border-bottom: 1px solid var(--lf-border-strong, #c9d2e0); }
+h3 { font-size: 1.0625rem !important; margin: 1.3em 0 .5em; }
+h4 { font-size: .9375rem !important; margin: 1.1em 0 .4em; color: var(--lf-text-muted, #374151); }
+
+/* Default to the original full reading column. Narrower text measures are
+   explicit user preferences, never a global limit that makes prose half as wide
+   as the table next to it. */
+:where(p, ul, ol, dl, blockquote, h1, h2, h3, h4, h5, h6) { max-width: none; }
+html[data-text-width="narrow"] :where(p, ul, ol, dl, blockquote, h1, h2, h3, h4, h5, h6) { max-width: 64ch; }
+html[data-text-width="standard"] :where(p, ul, ol, dl, blockquote, h1, h2, h3, h4, h5, h6) { max-width: 72ch; }
+html[data-text-width="wide"] :where(p, ul, ol, dl, blockquote, h1, h2, h3, h4, h5, h6) { max-width: 88ch; }
+p:has(> img:only-child) { max-width: none; }
+
+/* Heading folding (ordinary Markdown only). The button is empty: its glyph comes
+   from CSS, so document text and comment anchor offsets never change. */
+.reader-fold-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  min-width: 24px;
+  min-height: 24px;
+  margin: 0 8px 0 0;
+  padding: 0;
+  border: 1px solid var(--lf-border-strong, #7b8aa0);
+  border-radius: var(--lf-radius-sm, 6px);
+  background: var(--lf-surface-subtle, #f3f6fa);
+  color: var(--lf-text, #2f3f55);
+  font: inherit;
+  line-height: 1;
+  vertical-align: middle;
+  cursor: pointer;
+}
+.reader-fold-toggle::before { content: '−'; font-size: 14px; }
+.reader-fold-toggle[aria-expanded="false"]::before { content: '+'; }
+.reader-fold-toggle:hover { background: var(--lf-surface-raised, #f1f5fc); }
+.reader-fold-toggle:focus-visible { outline: 2px solid var(--lf-accent, #4d7fe8); outline-offset: 2px; }
+@media (max-width: 600px) {
+  .reader-fold-toggle { width: 40px; height: 40px; min-width: 40px; min-height: 40px; }
+  .reader-fold-toggle::before { font-size: 22px; }
+}
+p, ul, ol { margin: .85em 0; }
+p, blockquote { text-wrap: pretty; }
+li { margin: .35em 0; }
+
+/* :where() keeps these at zero specificity: they are defaults for elements the
+   document does not style. A document component rule (.topbar a, .chip code)
+   must win, otherwise our colours land on its own dark surfaces. */
+:where(a) { color: var(--lf-accent, #315fbe); text-decoration-thickness: 1px; text-underline-offset: 2px; overflow-wrap: anywhere; }
+img { display: block; max-width: 100% !important; height: auto !important; object-fit: contain; margin: 22px auto 8px; border: 0; border-radius: var(--lf-radius-md, 8px); cursor: zoom-in; }
+p:has(> img:only-child) { margin: 1.6em 0 .5em; }
+/* Unified figure captions: a muted, centered one-liner for both <figcaption> and
+   a lone emphasis paragraph (the Markdown image-caption convention). */
+figcaption, p > em:only-child { display: block; color: var(--lf-text-muted, #718096); text-align: center; font-size: .88em; font-style: normal; margin-top: .3em; }
+
+/* ---- Code, quotes, callouts ----------------------------------------------- */
+/* Code blocks: background and text colour are set together so they can never mismatch. */
+pre {
+  overflow-x: auto;
+  background: var(--lf-code-bg, #0f172a);
+  color: var(--lf-code-text, #e2e8f0);
+  border: 1px solid var(--lf-border, #1e293b);
+  border-radius: var(--lf-radius-sm, 6px);
+  padding: 16px;
+  font-size: .875rem;
+  line-height: 1.6;
+  white-space: pre;
+}
+pre code { color: inherit; background: transparent; padding: 0; }
+/* Zero specificity for the same reason as :where(a): a document's ".tag code" or
+   ".callout code" must be able to colour a chip that sits on its own background.
+   The colour stays paired with the chip background here; "inherit" would make a
+   chip inside a dark banner render pale text on a pale chip. */
+:where(code) {
+  font-family: var(--lf-font-mono, ui-monospace, 'SFMono-Regular', Consolas, monospace);
+  font-size: .875rem;
+  background: var(--lf-code-bg, #f2f4f7);
+  padding: .15em .3em;
+  border-radius: 4px;
+  color: var(--lf-code-text, #273447);
+  overflow-wrap: anywhere;
+}
+/* A document may wrap a code block in div.code / .code rather than <pre>. */
+.code { background: var(--lf-code-bg, #0f172a); color: var(--lf-code-text, #e2e8f0); border-radius: var(--lf-radius-sm, 6px); }
+blockquote {
+  margin: 1.3em 0;
+  padding: .3em 1em;
+  border-left: 4px solid var(--lf-border-strong, #b6cbf4);
+  background: var(--lf-surface-subtle, #f6f9ff);
+  color: var(--lf-text-muted, #55657b);
+  border-radius: 0 var(--lf-radius-sm, 6px) var(--lf-radius-sm, 6px) 0;
+}
+
+/* ---- Admonitions, collapsible details and inline marks --------------------- */
+/* Markup comes from the stock `admonition` and pymdownx extensions; only the
+   surface and spacing are themed here. */
+.admonition, details.admonition, .admonition > .admonition-title {
+  border-radius: var(--lf-radius-sm, 6px);
+}
+.admonition {
+  margin: 1.2em 0;
+  padding: .1em 1em .6em;
+  border: 1px solid var(--lf-border, #e2e8f0);
+  border-left: 3px solid var(--lf-info, #315cc5);
+  background: var(--lf-info-soft, #eef4ff);
+}
+.admonition > .admonition-title { margin: .6em 0 .3em; font-weight: 600; color: var(--lf-text, #273447); }
+.admonition.note, .admonition.info { border-left-color: var(--lf-info, #315cc5); background: var(--lf-info-soft, #eef4ff); }
+.admonition.warning, .admonition.attention { border-left-color: var(--lf-warning, #9a6400); background: var(--lf-warning-soft, #fdf1dc); }
+.admonition.danger, .admonition.error { border-left-color: var(--lf-danger, #b42318); background: var(--lf-danger-soft, #fdecea); }
+.admonition.success, .admonition.tip { border-left-color: var(--lf-success, #1f7a4d); background: var(--lf-success-soft, #e5f5ec); }
+details > summary { cursor: pointer; font-weight: 600; }
+details[open] > summary { margin-bottom: .4em; }
+kbd {
+  font-family: var(--lf-font-mono, ui-monospace, monospace);
+  font-size: .85em;
+  padding: .1em .4em;
+  border: 1px solid var(--lf-border-strong, #b8c3d1);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  background: var(--lf-surface-subtle, #eef1f5);
+}
+mark { background: var(--lf-selection-bg, #cfe0ff); color: var(--lf-selection-text, #10213f); padding: 0 .15em; border-radius: 3px; }
+
+/* ---- Tables ---------------------------------------------------------------- */
+/* Horizontal rules only (no default vertical lines), a soft header surface, and
+   comfortable row height. The table is its own scroll container, so a wide grid
+   scrolls locally instead of stretching the reading column or the page. */
+table { display: block; width: max-content; min-width: 100%; max-width: 100%; overflow-x: auto; border-collapse: collapse; font-size: .92rem; }
+th, td { border: 0; border-bottom: 1px solid var(--lf-border, #dfe5ec); padding: 9px 12px; text-align: left; vertical-align: top; overflow-wrap: anywhere; word-break: normal; }
+th { background: var(--lf-surface-subtle, #f5f7fb); color: var(--lf-text, #273447); font-weight: 600; }
+thead th { border-bottom: 1px solid var(--lf-border-strong, #c9d2e0); }
+
+/* Mermaid diagrams: SVG is rendered server-side and inlined into the document. */
+.mermaid-block { margin: 1.4em 0; max-width: 100%; overflow-x: auto; }
+/* A rendered block is a keyboard-focusable region (rich_markdown sets
+   tabindex/role). The focus ring matches the reader's accent, not the OS. */
+.mermaid-block:focus-visible { outline: 2px solid var(--lf-accent, #4d7fe8); outline-offset: 3px; }
+.mermaid-diagram {
+  --diagram-text: var(--lf-text, #28253d);
+  --diagram-line: var(--lf-text-muted, #000000);
+  --diagram-node-fill: var(--lf-surface-raised, #ffffff);
+  --diagram-label-bg: var(--lf-surface-subtle, #cccccc);
+  display: block;
+  box-sizing: border-box;
+  max-width: 100% !important;
+  height: auto;
+  margin: 0 auto;
+  padding: 10px;
+  border: 1px solid var(--lf-border, #e2e8f0);
+  border-radius: var(--lf-radius-sm, 6px);
+  background: var(--lf-surface, #fff);
+  cursor: zoom-in;
+}
+.mermaid-source[hidden] { display: none !important; }
+.mermaid-fallback::before {
+  content: 'Mermaid 渲染失败，以下为源码';
+  display: block;
+  margin-bottom: .4em;
+  color: var(--lf-warning, #a04a2a);
+  font-size: .85em;
+}
+/* On a narrow screen let the diagram keep a legible width and scroll locally
+   inside .mermaid-block instead of shrinking to an unreadable thumbnail. */
+@media (max-width: 600px) {
+  /* Beat img's `max-width: 100% !important` so the diagram keeps a legible
+     width and scrolls inside .mermaid-block instead of shrinking. */
+  .mermaid-diagram { max-width: none !important; }
+}
+
+/* Rich Markdown: task lists, definition lists, footnotes and MathML. */
+.task-list { list-style: none; padding-left: .2em; }
+.task-list-item { list-style: none; }
+.task-list-control { display: inline-flex; align-items: center; margin-right: .4em; }
+.task-list-control input[type="checkbox"] { width: 14px; height: 14px; margin: 0; accent-color: var(--lf-accent, #315cc5); }
+dl { margin: .9em 0; }
+dt { font-weight: 600; }
+dd { margin: .2em 0 .7em 1.6em; }
+.footnote { margin-top: 1.6em; font-size: .92em; }
+math { font-size: 1.05em; }
+/* A standalone (display) formula scrolls horizontally on its own, so a long
+   derivation never widens the reading column. */
+math[display="block"] { display: block; max-width: 100%; overflow-x: auto; overflow-y: hidden; padding: 4px 0; }
+
+/* Highlight: background and text colour are always a matching pair. The
+   selection tokens are tuned per theme, so dark mode never puts pale text on a
+   pale yellow chip; hover swaps to the accent surface with the page text colour. */
+mark.reader-comment { background: var(--lf-selection-bg, #ffe5a6); color: var(--lf-selection-text, #1f2937); border-radius: 2px; cursor: pointer; box-shadow: inset 0 -1px var(--lf-accent, #e5a843); }
+mark.reader-comment:hover, mark.reader-comment.active { background: var(--lf-accent-soft, #ffd27a); color: var(--lf-text, #1f2937); }
+mark.reader-mark { background: var(--lf-selection-bg, #ffe5a6); color: var(--lf-selection-text, #1f2937); border-radius: 2px; cursor: pointer; box-shadow: inset 0 -1px var(--lf-accent, #e5a843); }
+mark.reader-mark:hover { background: var(--lf-accent-soft, #ffd27a); color: var(--lf-text, #1f2937); }
+
+/* Highlights inside an inline <svg> chart are <tspan class="reader-comment">: a <mark>
+   is an HTML element and the SVG renderer never paints it, which made the annotated
+   words disappear from diagrams. SVG text has no box model, so no background/border —
+   the highlight is a halo (paint-order keeps the glyph strokes intact) plus a rule. */
+svg .reader-comment {
+  cursor: pointer;
+  paint-order: stroke fill;
+  stroke: #f5c65e;
+  stroke-width: 6px;
+  stroke-linejoin: round;
+  text-decoration: underline;
+  text-decoration-color: #b57512;
+  text-decoration-thickness: 2px;
+}
+svg .reader-mark {
+  cursor: pointer;
+  paint-order: stroke fill;
+  stroke: #f5c65e;
+  stroke-width: 6px;
+  stroke-linejoin: round;
+  text-decoration: underline;
+  text-decoration-color: #b57512;
+  text-decoration-thickness: 2px;
+}
+svg .reader-mark:hover { stroke: #f0a92e; text-decoration-color: #8a5606; }
+svg .reader-comment:hover, svg .reader-comment.active {
+  stroke: #f0a92e;
+  text-decoration-color: #8a5606;
+}
+
+@media (max-width: 600px) { body { padding: 22px 18px; } h2 { margin-top: 1.6em; } }
+
+/* ---- Phones: comfortable tapping, notch-safe gutters, no iOS zoom ---------- */
+/* A 16px input font stops iOS Safari from zooming the page on focus, 44px
+   targets match the touch guidance, and the safe-area insets keep text clear of
+   rounded corners and the home indicator. */
+@media (max-width: 760px) {
+  body {
+    padding-left: max(18px, env(safe-area-inset-left));
+    padding-right: max(18px, env(safe-area-inset-right));
+    padding-bottom: max(22px, env(safe-area-inset-bottom));
+  }
+  th, td { padding: 12px 10px; }
+  td a, th a { display: inline-block; min-height: 44px; line-height: 44px; }
+  .reader-fold-toggle { width: 44px; height: 44px; min-width: 44px; min-height: 44px; }
+  :where(a, button, summary) { touch-action: manipulation; }
+}
+
+/* Selection: keep the selected text readable on any page colour. */
+::selection { background: var(--lf-selection-bg, #bfdbfe); color: var(--lf-selection-text, #0f172a); }
+
+/* ---- Document intro banner ------------------------------------------------- */
+/* A quiet surface block, not a large dark-blue banner: the title still steps
+   forward but the page never floods with colour. */
+.document-header, body > header {
+  background: var(--lf-surface-subtle, #f5f7fb);
+  color: var(--lf-text, #273447);
+  padding: 24px 28px;
+  border: 1px solid var(--lf-border, #e2e8f0);
+  border-radius: var(--lf-radius-lg, 12px);
+  margin: 0 0 22px;
+}
+.document-header h1, body > header h1 { color: var(--lf-text, #273447); margin: 0 0 8px; }
+.document-header p, body > header p { color: var(--lf-text-muted, #55657b); margin: 0; font-size: .9375rem; }
+/* A <header> that introduces one section of a guide is not the page banner. */
+.part-header, [class*="part-header"], section > header, article > header, main > header {
+  background: transparent;
+  color: inherit;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  margin: 0 0 18px;
+}
+.part-header h1, .part-header h2, .part-header h3,
+[class*="part-header"] h1, [class*="part-header"] h2, [class*="part-header"] h3 {
+  color: inherit;
+  margin: 0;
+}
+
+/* Title classes used by long guides: same scale as a plain h1/h2, so a document
+   cannot silently present a different visual hierarchy. */
+.hero-title { font-size: 1.75rem !important; line-height: 1.3 !important; }
+.part-title, .section-title, .chapter-title { font-size: 1.25rem !important; line-height: 1.35 !important; }
+
+/* ---- Default surfaces for guide components --------------------------------- */
+/* These classes belong to documents, so the rules stay at zero specificity:
+   a document that styles .panel/.kpi itself still wins, while an unstyled
+   component picks up the current theme surface instead of a fixed colour. */
+:where(.page) { background: var(--lf-surface, #fff); color: var(--lf-text, #273447); }
+:where(.panel, .kpi, .flow-step, .figure) { background: var(--lf-surface-raised, #f5f7fb); border: 1px solid var(--lf-border, #e2e8f0); }
+:where(.panel.plain) { background: transparent; }
+:where(.page-header) { border-bottom: 1px solid var(--lf-border-strong, #c9d2e0); }
+:where(.page-footer) { border-top: 1px solid var(--lf-border, #e2e8f0); }
+/* Callouts share one quiet information surface. A document's own .callout rule
+   still wins because this selector has zero specificity. */
+:where(.callout) {
+  color: var(--lf-text-muted, #55657b);
+  background: var(--lf-info-soft, #eef4ff);
+  border: 1px solid var(--lf-border, #e2e8f0);
+  border-left: 3px solid var(--lf-info, #315cc5);
+  border-radius: 0 var(--lf-radius-sm, 6px) var(--lf-radius-sm, 6px) 0;
+  padding: .7em 1em;
+}

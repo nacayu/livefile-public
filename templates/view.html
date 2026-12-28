@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="{{ initial_theme }}" data-page-width="{{ preference_page_width }}" data-text-width="{{ preference_text_width }}" data-content-zoom="{{ preference_content_zoom }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="livefile-base" content="{{ base_path }}">
+  <meta name="livefile-theme" content="{{ preference_theme }}">
+  <meta name="livefile-account" content="{{ '1' if preference_account else '0' }}">
+  <title>{{ doc.name }} · 局域网阅读</title>
+  <link rel="icon" href="{{ favicon(doc.type if doc.type in ('document', 'requirement', 'file') else 'document') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">
+  <script src="{{ url_for('static', filename='theme.js') }}"></script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='view.css') }}?v={{ view_css_version|default(0) }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='file-preview.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='form-validation.css') }}">
+  {% if extension %}{% for href in extension.css %}<link rel="stylesheet" href="{{ href }}">{% endfor %}{% endif %}
+</head>
+<body data-document-id="{{ doc.id }}" data-preview-kind="{{ preview_kind }}" data-subdoc="{{ '1' if is_subdoc else '' }}" data-can-write="{{ '1' if can_write else '0' }}" data-can-delete="{{ '1' if can_delete else '0' }}" data-can-upload="{{ '1' if can_upload else '0' }}" data-page-width="{{ preference_page_width }}" data-text-width="{{ preference_text_width }}" data-content-zoom="{{ preference_content_zoom }}"{% if comment_identity %} data-comment-identity="1"{% endif %}>
+  <header class="topbar">
+    <div class="brand"><span class="brand-icon" aria-hidden="true">文</span><div><strong>{{ doc.name }}</strong><span class="small">阅读与讨论</span></div></div>
+    <div class="top-actions">
+      {% if can_write %}<a class="download" href="{{ url_for('catalog', type='file') if doc.type == 'file' else url_for('catalog') }}">← {{ '文件' if doc.type == 'file' else '文档中心' }}</a>{% endif %}
+      {% if is_subdoc %}<a class="download" href="{{ parent_url }}">← 返回主文档（{{ parent_doc.name }}）</a>{% endif %}
+      {% if original_url %}<a class="download" href="{{ original_url }}">打开原版</a>{% endif %}
+      {% if raw_url %}<a class="download" href="{{ raw_url }}">下载原文件</a>{% endif %}
+      <button id="outline-show" class="download" type="button" hidden aria-controls="outline" aria-expanded="false" aria-label="打开文档目录">目录</button>
+      {% if preview_kind == 'issue' %}<button id="issue-refresh" class="download" type="button" title="刷新需求进度">刷新</button>{% endif %}
+      <button id="move-open" type="button"{% if is_subdoc or not can_write %} hidden{% endif %} aria-haspopup="dialog">移动</button>
+      {% if preview_kind == 'issue' %}<button id="requirement-open" type="button"{% if not can_write %} hidden{% endif %} aria-haspopup="dialog">新建需求</button>{% endif %}
+      <span data-theme-menu></span>
+      <details id="reading-settings" class="reading-settings">
+        <summary>阅读设置</summary>
+        <div class="reading-settings-panel">
+          <label>页面宽度
+            <select id="reading-page-width" aria-label="页面宽度">
+              <option value="standard">标准</option>
+              <option value="wide">宽屏</option>
+              <option value="full">全宽</option>
+            </select>
+          </label>
+          <label>文字宽度
+            <select id="reading-text-width" aria-label="文字宽度">
+              <option value="narrow">紧凑</option>
+              <option value="standard">标准</option>
+              <option value="wide">宽松</option>
+              <option value="full">全宽</option>
+            </select>
+          </label>
+          <div class="reading-zoom" role="group" aria-label="正文字号">
+            <button id="reading-zoom-out" type="button" aria-label="缩小正文">−</button>
+            <button id="reading-zoom-level" type="button" aria-label="重置正文字号到 100%">100%</button>
+            <button id="reading-zoom-in" type="button" aria-label="放大正文">＋</button>
+          </div>
+        </div>
+      </details>
+      {% if can_write %}
+      <details id="access-people" class="access-people" data-access-people>
+        <summary>权限</summary>
+        <div class="access-people-panel">
+          {% if access_people %}
+          <ul class="access-people-list">
+            {% for person in access_people %}
+            <li><code>{{ person.email }}</code><span class="access-people-kind {{ person.kind }}">{{ '已授权' if person.kind == 'acl' else '申请中' }}</span></li>
+            {% endfor %}
+          </ul>
+          {% else %}
+          <p class="access-people-empty">没有单独授权的人，也没有待审批的申请。</p>
+          {% endif %}
+        </div>
+      </details>
+      <button id="renew-open" type="button"{% if is_subdoc %} hidden{% endif %} title="把到期时间顺延到今天">续期</button>
+      {% endif %}
+      {% if extension %}{{ extension.actions_html|safe }}{% endif %}
+      <button id="comments-toggle" type="button" aria-controls="comments-panel" aria-expanded="false"{% if is_subdoc %} hidden{% endif %}>评论 <span id="comment-count" class="count" hidden></span></button>
+    </div>
+  </header>
+  <div id="preference-notice" class="preference-notice" role="status" aria-live="polite" hidden></div>
+  {% if preview_kind == 'issue' %}
+  <div id="issue-update-banner" class="issue-update-banner" hidden><span>内容已更新</span><button id="issue-update-reload" type="button">刷新查看</button></div>
+  {% endif %}
+  {% if submitted %}<div class="issue-submitted" role="status">已提交，等待 agent 处理。</div>{% endif %}
+  <main id="reader-layout">
+    <nav id="outline" class="outline" aria-label="文档目录" hidden>
+      <div class="outline-head"><span>文档大纲</span><button id="outline-hide" type="button" class="icon-button" aria-label="关闭目录" title="关闭目录">×</button></div>
+      <ol id="outline-list" class="outline-list" aria-label="章节标题"></ol>
+    </nav>
+    <div id="outline-resizer" class="outline-resizer" role="separator" tabindex="0" aria-orientation="vertical" aria-label="调整文档目录宽度" title="拖动调整目录宽度；双击恢复默认"></div>
+    <section class="reading" aria-label="文档内容">
+      {% if preview_kind == 'video' %}
+      <video id="document-video" class="video-preview" controls preload="metadata" src="{{ preview_url }}">
+        你的浏览器不支持视频播放，请使用页面顶部的“下载原文件”。
+      </video>
+      {% else %}
+      {% if preview_url %}<iframe id="document-frame" title="文档内容" sandbox="allow-same-origin{% if preview_kind == 'directory' %} allow-top-navigation-by-user-activation allow-popups allow-popups-to-escape-sandbox{% endif %}" src="{{ preview_url }}"></iframe>
+      {% else %}<div class="unsupported"><h2>此文件暂不提供预览</h2><p>{{ preview_note or '可下载原文件，或打开评论添加全文讨论。' }}</p></div>{% endif %}
+      {% endif %}
+    </section>
+    <aside id="comments-panel" aria-label="评论" hidden>
+      <div class="aside-head"><div><h2>评论</h2><p class="hint">选中正文文字即可添加批注</p></div><button id="comments-close" type="button" class="icon-button" aria-label="关闭评论">×</button></div>
+      <div class="buttons"><button id="whole" type="button">评论全文</button>{% if preview_kind in ('text', 'issue') %}<button id="selection" type="button">评论选中文字</button>{% endif %}</div>
+      {% if preview_kind == 'pdf' %}<p class="hint">PDF 支持全文评论，暂不支持选区评论。</p>{% endif %}
+      {% if preview_kind == 'video' or preview_kind == 'archive' %}<p class="hint">视频与压缩包支持全文评论，暂不支持选区评论。</p>{% endif %}
+      <div id="notice" class="notice" role="status" aria-live="polite"></div>
+      <form id="comment-form">
+        <div id="comment-mode" class="composer-mode">评论全文</div>
+        {% if comment_identity %}
+        <div class="comment-identity" data-comment-identity-block>
+          <span class="comment-avatar" aria-hidden="true">{{ comment_identity[:1]|upper }}</span>
+          <span class="comment-identity-text">以 <strong>{{ comment_identity }}</strong> 身份评论</span>
+        </div>
+        {% else %}
+        <input id="author" name="author" maxlength="80" placeholder="你的名字" aria-label="你的名字" required>
+        {% endif %}
+        <textarea id="content" name="content" maxlength="10000" placeholder="写下你的想法…（可只发图片）" aria-label="评论内容" rows="3"></textarea>
+        <div class="composer-tools">
+          <label class="attachment-picker">添加图片
+            <input id="comment-attachments" type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple>
+          </label>
+          <div class="form-actions"><button id="cancel-comment" class="secondary" type="button">取消</button><button type="submit">发送评论</button></div>
+        </div>
+        <div id="attachment-preview" class="attachment-preview" aria-live="polite"></div>
+      </form>
+      <div id="threads" aria-live="polite"></div>
+    </aside>
+  </main>
+  <div id="reader-drawer-backdrop" class="reader-drawer-backdrop" hidden aria-hidden="true"></div>
+  {% if preview_kind in ('text', 'issue') %}
+  <div id="selection-actions" class="selection-actions" hidden>
+    <button id="selection-popover" class="selection-popover" type="button" hidden aria-label="为所选文字添加评论">＋ 评论</button>
+    <button id="selection-mark" class="selection-mark" type="button" hidden aria-label="标记所选文字重点">＋ 标记</button>
+  </div>
+  {% endif %}
+  {% if preview_kind == 'issue' %}
+  <dialog id="requirement-dialog" class="requirement-dialog"
+          role="dialog" aria-modal="true" aria-labelledby="requirement-title">
+    <form id="new-requirement-form" class="requirement-form">
+      <header class="requirement-dialog-head">
+        <div>
+          <h2 id="requirement-title">新建需求</h2>
+          <p>先选修改类型和范围，再写具体页面/行为；标题必填，目标和需求至少填一个。表单不支持直接上传或粘贴。</p>
+        </div>
+      </header>
+      {% if issue_background %}
+      <details class="requirement-context">
+        <summary>类别背景</summary>
+        <div>{{ issue_background[:600] }}{% if issue_background|length > 600 %}…{% endif %}</div>
+      </details>
+      {% endif %}
+      <div class="requirement-fields">
+        <label>标题 <span class="requirement-required">必填</span>
+          <input class="validation-field" name="title" required autofocus aria-invalid="false"
+            data-error="requirement-title-error"
+            placeholder="例如：审核意见提交后自动切到下一个 case">
+          <span class="validation-error" id="requirement-title-error">请填写标题。</span>
+        </label>
+        <label>背景/上下文 <span class="requirement-optional">建议填写</span>
+          <textarea name="context" rows="2"
+            placeholder="例如：管理员界面 → Diff 对比页（/admin/diff），点击“采用”后不刷新；涉及 DiffDrawer.vue。"></textarea>
+        </label>
+        <label>修改类型
+          <select name="kind">
+            <option value="fix" selected>修复</option>
+            <option value="feature">新增</option>
+            <option value="optimize">优化</option>
+            <option value="refactor">重构</option>
+            <option value="test">测试</option>
+            <option value="docs">文档</option>
+            <option value="other">其他</option>
+          </select>
+        </label>
+        {% if issue_catalog %}
+        <fieldset class="requirement-scopes">
+          <legend>修改范围 <span class="requirement-optional">可多选</span></legend>
+        {% for scope in issue_catalog %}
+        <label class="requirement-scope">
+            <input type="checkbox" name="scopes" value="{{ scope.id }}">
+            <span><strong>{{ scope.label }}</strong>{% if scope.note %}<small>{{ scope.note }}</small>{% endif %}</span>
+        </label>
+        {% endfor %}
+        </fieldset>
+        {% else %}
+        <label>修改范围
+          <input name="scopes_text" placeholder="例如：管理员界面 / Diff 功能">
+        </label>
+        {% endif %}
+        <label>目标
+          <textarea name="goal" rows="2"
+            placeholder="例如：减少连续审核的重复点击，意见保存后直接进入下一例。"></textarea>
+        </label>
+        <label>需求
+          <textarea name="requirements" rows="3"
+            placeholder="一行一条，例如：&#10;提交成功后自动切到下一 case&#10;失败时保留当前输入"></textarea>
+        </label>
+        <label>验收 <span class="requirement-optional">选填</span>
+          <textarea name="acceptance" rows="2"
+            placeholder="一行一条，例如：&#10;提交成功进入下一例&#10;失败不跳转、不重复保存"></textarea>
+        </label>
+        <label>注意 <span class="requirement-optional">选填</span>
+          <textarea name="caveats" rows="2"
+            placeholder="例如：不改“提交意见”为“采用答案”"></textarea>
+        </label>
+      </div>
+      <p id="requirement-error" class="requirement-error" role="alert" hidden></p>
+      <footer class="requirement-actions">
+        <label class="requirement-priority">优先级
+          <select name="priority">
+            <option>P0</option>
+            <option>P1</option>
+            <option selected>P2</option>
+            <option>P3</option>
+          </select>
+        </label>
+        <button id="requirement-cancel" type="button">取消</button>
+        <button id="requirement-submit" type="submit">提交</button>
+      </footer>
+    </form>
+  </dialog>
+  {% endif %}
+  <dialog id="move-dialog" class="requirement-dialog" role="dialog" aria-modal="true" aria-labelledby="move-title">
+    <form id="move-form" class="requirement-form">
+      <header class="requirement-dialog-head">
+        <div>
+          <h2 id="move-title">移动文档</h2>
+          <p>只改类型和标签；源文件、评论和文档 ID 都不变。</p>
+        </div>
+      </header>
+      <div class="requirement-fields">
+        <label>类型
+          <select name="type">
+            <option value="requirement" {% if doc.type == 'requirement' %}selected{% endif %}>需求</option>
+            <option value="document" {% if doc.type == 'document' %}selected{% endif %}>文档</option>
+            <option value="file" {% if doc.type == 'file' %}selected{% endif %}>文件</option>
+          </select>
+        </label>
+        <label>标签 <span class="requirement-optional">选填</span>
+          <input name="tags" placeholder="逗号分隔；留空保持现有标签，例如：RVG, experiment">
+        </label>
+      </div>
+      <p id="move-error" class="requirement-error" role="alert" hidden></p>
+      <footer class="requirement-actions">
+        <button id="move-cancel" type="button">取消</button>
+        <button id="move-submit" type="submit">移动</button>
+      </footer>
+    </form>
+  </dialog>
+  <script src="{{ url_for('static', filename='anchors.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='reading-settings.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='view.js') }}?v={{ view_js_version|default(0) }}" defer></script>
+  <script src="{{ url_for('static', filename='form-validation.js') }}" defer></script>
+  {% if extension %}{{ extension.body_html|safe }}{% for src in extension.js %}<script src="{{ src }}" defer></script>{% endfor %}{% endif %}
+</body>
+</html>

@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="{{ preference_theme|default('auto') }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="livefile-base" content="{{ base_path }}">
+  <meta name="livefile-theme" content="{{ preference_theme|default('auto') }}">
+  <title>{{ tag.name }} · 文档排序 · 局域网阅读</title>
+  <link rel="icon" href="{{ favicon('portal') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}?v={{ css_version }}">
+  <script src="{{ url_for('static', filename='theme.js') }}"></script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='catalog.css') }}?v={{ css_version }}">
+</head>
+<body>
+  <header class="masthead">
+    <div class="wrap">
+      <div class="masthead-top">
+        <span class="mark" aria-hidden="true">序</span>
+        <span class="eyebrow">DOCUMENT HUB · TAG DOCUMENTS</span>
+        <span class="masthead-links">
+          <a class="masthead-link" href="{{ url_for('catalog') }}">文档中心</a>
+          <a class="masthead-link" href="{{ url_for('ranking_page') }}">排序 review</a>
+          <span data-theme-menu></span>
+        </span>
+      </div>
+      <h1>{{ tag.name }}</h1>
+      <p class="lede">
+        {% if tag.kind == 'project' %}项目{% elif tag.kind == 'topic' %}主题{% else %}类型{% endif %}
+        「{{ tag.name }}」下的文档顺序，和 tag 排名使用同一套加权规则。
+      </p>
+      <dl class="stats">
+        <div><dt>文档</dt><dd>{{ tag.documents }}</dd></div>
+        <div><dt>活跃/暂存</dt><dd>{{ tag.active }}/{{ tag.staged }}</dd></div>
+        <div><dt>评论</dt><dd>{{ tag.comments }}</dd></div>
+        <div><dt>打开</dt><dd>{{ tag.opens }}</dd></div>
+        <div><dt>分数</dt><dd>{{ '%.1f'|format(tag.score) }}</dd></div>
+        <div><dt>排序 review</dt><dd><a class="stat-link" href="{{ url_for('ranking_page') }}">返回</a></dd></div>
+      </dl>
+    </div>
+  </header>
+
+  <div class="toolbar-sticky">
+    <div class="wrap toolbar">
+      <div class="sort" role="group" aria-label="排序">
+        <span class="sort-label">预览顺序</span>
+        <a class="sort-link {% if sort == 'score' %}is-active{% endif %}" href="?sort=score">热度</a>
+        <a class="sort-link {% if sort == 'time' %}is-active{% endif %}" href="?sort=time">时间</a>
+        <a class="sort-link {% if sort == 'name' %}is-active{% endif %}" href="?sort=name">名称</a>
+        <a class="sort-link sort-review" href="{{ url_for('ranking_page') }}">返回 review</a>
+      </div>
+      <p class="count">评分公式：评论 × {{ weights.comments }} + 打开 × {{ weights.opens }} + 最近活跃 × {{ weights.recency }}（{{ weights.recency_days }} 天线性衰减）</p>
+    </div>
+  </div>
+
+  <main class="wrap">
+    <section class="rank-section">
+      <div class="rank-scroll">
+        <table class="rank-table">
+          <thead>
+            <tr><th>#</th><th>文档</th><th>分类</th><th>评论</th><th>打开</th><th>最近活跃</th><th>分数</th><th>倒计时</th></tr>
+          </thead>
+          <tbody>
+            {% for item in items %}
+            <tr>
+              <td>{{ loop.index }}</td>
+              <td>
+                {% if item.alias %}
+                <a href="{{ url_for('alias_view', alias=item.alias) }}">{{ item.title }}</a>
+                {% else %}
+                <a href="{{ url_for('view', document_id=item.id, name=item.name) }}">{{ item.title }}</a>
+                {% endif %}
+              </td>
+              <td>{{ item.category or '—' }}</td>
+              <td>{{ item.comments }}</td>
+              <td>{{ item.opens }}</td>
+              <td>{% if item.last_activity %}{{ item.last_activity[:10] }}{% else %}—{% endif %}</td>
+              <td class="rank-score">{{ '%.1f'|format(item.score) }}</td>
+              <td>{% if item.remaining_days is none %}—{% elif item.remaining_days == 0 %}今天到期{% else %}剩余 {{ item.remaining_days }} 天{% endif %}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <p class="rank-note">该 tag 的分数包含暂存文档；下表只列出活跃文档。项目/分类的 boost 和 pin 会影响这个顺序；文档本身没有手动权重。</p>
+      <p class="rank-note">权重文件：<code>{{ weights_path }}</code>。</p>
+    </section>
+  </main>
+
+  <footer class="wrap"><p>文档中心 · {{ tag.name }} · 文档排序</p></footer>
+</body>
+</html>

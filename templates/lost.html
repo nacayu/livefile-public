@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="{{ preference_theme|default('auto') }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="livefile-base" content="{{ base_path }}">
+  <meta name="livefile-theme" content="{{ preference_theme|default('auto') }}">
+  <title>丢失文件 · 局域网阅读</title>
+  <link rel="icon" href="{{ favicon('portal') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}?v={{ css_version }}">
+  <script src="{{ url_for('static', filename='theme.js') }}"></script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='catalog.css') }}?v={{ css_version }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='lost.css') }}?v={{ css_version }}">
+</head>
+<body data-page="lost">
+  <header class="masthead">
+    <div class="wrap">
+      <div class="masthead-top">
+        <span class="mark" aria-hidden="true">丢</span>
+        <span class="eyebrow">DOCUMENT HUB · 丢失文件</span>
+        <span class="masthead-links">
+          <a class="masthead-link" href="{{ url_for('catalog') }}">文档中心</a>
+          <a class="masthead-link" href="{{ url_for('staging') }}">暂存箱</a>
+          <a class="masthead-link" href="{{ url_for('ranking_page') }}">排序 review</a>
+          <span data-theme-menu></span>
+        </span>
+      </div>
+      <h1>丢失文件</h1>
+      <p class="lede">
+        这些文档在 Livefile 里仍有索引，但登记时的源文件已经不可读。原始绝对路径和文件名保留在下面；
+        agent 可以直接从 <code>search_root</code> 搜索 <code>search_name</code>。
+        源文件恢复后，已暂存的文档可以点“恢复”。
+      </p>
+      <dl class="stats">
+        <div><dt>丢失文档</dt><dd>{{ counts.total }}</dd></div>
+        <div><dt>未到暂存期</dt><dd>{{ counts.missing }}</dd></div>
+        <div><dt>已暂存</dt><dd>{{ counts.staged }}</dd></div>
+        <div><dt>源文件已回来</dt><dd>{{ counts.restorable }}</dd></div>
+        <div><dt>最近发现</dt><dd data-date="{{ updated or '' }}">{% if updated %}{{ updated[:10] }}{% else %}—{% endif %}</dd></div>
+      </dl>
+      <p class="lost-hint">
+        给 agent 的入口：<code>lf lost --json</code> 或 <code>GET /api/lost</code>；
+        每条记录都带 <code>document_id</code>、<code>path</code>、<code>search_root</code>、<code>search_name</code>。
+      </p>
+    </div>
+  </header>
+
+  <div class="toolbar-sticky">
+    <div class="wrap toolbar lost-toolbar">
+      <label class="search">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"></circle><path d="M12.6 12.6 17 17"></path></svg>
+        <input id="lost-search" type="search" placeholder="搜索文件名、原始路径、标题或 alias…" aria-label="搜索丢失文件" autocomplete="off">
+      </label>
+      <button id="lost-copy-all" class="lost-copy" type="button">复制全部原始路径</button>
+      <p class="count" id="lost-count" aria-live="polite"></p>
+    </div>
+  </div>
+
+  <main class="wrap lost-main">
+    {% if items %}
+    <div class="lost-table-wrap">
+      <table class="lost-table">
+        <thead>
+          <tr>
+            <th>状态</th>
+            <th>文件</th>
+            <th>原始路径</th>
+            <th>分类</th>
+            <th>丢失</th>
+            <th>操作</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in items %}
+          <tr data-search="{{ (item.name ~ ' ' ~ item.path ~ ' ' ~ item.title ~ ' ' ~ (item.alias or '') ~ ' ' ~ (item.project or '') ~ ' ' ~ (item.category or ''))|lower }}">
+            <td><span class="lost-state {% if item.state == 'staged' %}is-staged{% else %}is-missing{% endif %}">{{ '已暂存' if item.state == 'staged' else '未到暂存期' }}</span></td>
+            <td>
+              <strong>{{ item.title }}</strong>
+              <span class="lost-name">{{ item.name }}</span>
+            </td>
+            <td>
+              <code class="lost-path" data-path="{{ item.path }}">{{ item.path }}</code>
+              <button class="lost-copy lost-copy-row" type="button" data-copy="{{ item.path }}">复制路径</button>
+            </td>
+            <td>
+              <span>{{ item.project or '未分类' }}</span>
+              <span class="lost-alias">{{ item.alias or '（无 alias）' }}</span>
+            </td>
+            <td>
+              <span>{{ (item.missing_since or '')[:10] or '—' }}</span>
+              <span class="lost-days">{{ item.days_missing if item.days_missing is not none else '—' }} 天</span>
+            </td>
+            <td>
+              {% if item.state == 'staged' and item.can_restore %}
+              <form method="post" action="{{ url_for('restore_document', document_id=item.document_id) }}">
+                <button class="lost-restore" type="submit">恢复</button>
+              </form>
+              {% elif item.state == 'staged' %}
+              <span class="lost-wait">源文件仍缺失</span>
+              {% else %}
+              <span class="lost-wait">等待扫描</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="empty" id="lost-empty">没有丢失文件。所有已索引的源文件都还能读到。</p>
+    {% endif %}
+  </main>
+
+  <footer class="wrap"><p>文档中心 · 丢失文件 · 每 {{ grace_hours }} 小时扫描</p></footer>
+  <script src="{{ url_for('static', filename='lost.js') }}"></script>
+</body>
+</html>

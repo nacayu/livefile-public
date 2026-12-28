@@ -1,0 +1,138 @@
+/* Requirement issue pages rendered inside the reader iframe.
+   All colours and surfaces come from the shared theme tokens. No per-theme
+   override lives here: a token switch in theme.css retunes the page. */
+* { box-sizing: border-box; }
+body.issue-page {
+  margin: 0 auto;
+  padding: 24px;
+  background: var(--lf-canvas, #f7f8fa);
+  color: var(--lf-text, #1f2937);
+  font-family: var(--lf-font-sans, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans SC', sans-serif);
+  font-size: 14px;
+  line-height: 1.65;
+}
+
+/* The page header is a plain heading block, not another card. */
+.issue-header,
+.issue-summary,
+.issue-context,
+.issue-item {
+  max-width: 980px;
+  margin: 0 auto 18px;
+}
+.issue-header {
+  padding: 4px 2px 16px;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--lf-border, #e4e8f0);
+}
+.issue-summary {
+  padding: 10px 12px;
+  background: var(--lf-surface, #fff);
+  border: 1px solid var(--lf-border, #e4e8f0);
+  border-radius: var(--lf-radius-md, 10px);
+}
+.issue-context {
+  padding: 14px 16px;
+  background: var(--lf-surface-subtle, #f7f8fa);
+  border: 1px solid var(--lf-border, #e4e8f0);
+  border-radius: var(--lf-radius-md, 10px);
+}
+/* Each requirement is separated by a rule, not boxed as its own card. */
+.issue-item {
+  padding: 20px 2px;
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--lf-border, #e4e8f0);
+  border-radius: 0;
+}
+.issue-context > summary { cursor: pointer; color: var(--lf-text, #334862); font-weight: 600; }
+.issue-context[open] > summary { margin-bottom: 10px; }
+.issue-kicker { color: var(--lf-text-muted, #71819a); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; }
+.issue-header h1 { margin: 6px 0 12px; font-size: 26px; line-height: 1.25; color: var(--lf-text, #0f2747); }
+.issue-meta, .issue-badges { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+
+/* ---- Badges ---------------------------------------------------------------- */
+.issue-badge {
+  display: inline-block;
+  border-radius: 999px;
+  padding: 2px 9px;
+  font-size: 11px;
+  line-height: 1.7;
+  background: var(--lf-surface-subtle, #eef2f8);
+  color: var(--lf-text-muted, #42526a);
+  border: 1px solid var(--lf-border, #e0e6ef);
+  white-space: nowrap;
+}
+.issue-badge.status-open { background: var(--lf-info-soft, #eef4ff); color: var(--lf-info, #24479b); border-color: var(--lf-border, #cad9ff); }
+.issue-badge.status-in_progress { background: var(--lf-warning-soft, #fff6e5); color: var(--lf-warning, #8a5a00); border-color: var(--lf-border, #f2d9a8); }
+.issue-badge.status-in_review, .issue-badge.status-review { background: var(--lf-info-soft, #eef4ff); color: var(--lf-info, #24479b); border-color: var(--lf-border, #c8d9ff); }
+.issue-badge.status-changes_requested { background: var(--lf-danger-soft, #ffeceb); color: var(--lf-danger, #a22b22); border-color: var(--lf-border, #f3c3c0); }
+.issue-badge.status-blocked { background: var(--lf-danger-soft, #ffeceb); color: var(--lf-danger, #a22b22); border-color: var(--lf-border, #f3c3c0); }
+.issue-badge.status-done { background: var(--lf-success-soft, #edf9f0); color: var(--lf-success, #1f6b36); border-color: var(--lf-border, #bfe6c8); }
+.issue-badge.status-cancelled { background: var(--lf-surface-subtle, #f1f2f4); color: var(--lf-text-muted, #6b7280); border-color: var(--lf-border, #e1e3e8); }
+.issue-badge.priority-p0, .issue-badge.priority-p1 { background: var(--lf-danger-soft, #fff0f0); color: var(--lf-danger, #a22b22); border-color: var(--lf-border, #f3c3c0); }
+.issue-badge.priority-p2 { background: var(--lf-warning-soft, #fff7e8); color: var(--lf-warning, #8a5a00); border-color: var(--lf-border, #f2d9a8); }
+.issue-badge.priority-p3 { background: var(--lf-success-soft, #f2f7f4); color: var(--lf-success, #2f6b46); border-color: var(--lf-border, #cfe5d8); }
+
+/* ---- Item heading and sections --------------------------------------------- */
+.issue-summary-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 7px 8px;
+  border-radius: var(--lf-radius-sm, 6px);
+  color: inherit;
+  text-decoration: none;
+}
+.issue-summary-row:hover { background: var(--lf-surface-subtle, #f4f7fc); }
+.issue-summary-id { font-family: var(--lf-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace); font-size: 12px; color: var(--lf-accent, #315cc5); min-width: 96px; }
+.issue-summary-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.issue-item { scroll-margin-top: 18px; }
+.issue-item-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; padding-bottom: 12px; border-bottom: 1px solid var(--lf-border, #edf0f4); }
+.issue-item-head h2 { margin: 0; font-size: 20px; line-height: 1.3; color: var(--lf-text, #1f2937); }
+.issue-item-id { font-family: var(--lf-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace); font-size: 13px; color: var(--lf-accent, #315cc5); }
+.issue-section { margin-top: 18px; }
+.issue-section h3 { margin: 0 0 7px; font-size: 14px; color: var(--lf-text-muted, #334862); }
+.issue-section p, .issue-section li { font-size: 14px; }
+.issue-section table { border-collapse: collapse; width: 100%; font-size: 13px; }
+.issue-section th, .issue-section td { border: 0; border-bottom: 1px solid var(--lf-border, #e2e7ef); padding: 7px 9px; text-align: left; vertical-align: top; }
+.issue-section th { background: var(--lf-surface-subtle, #f5f7fa); font-weight: 600; }
+.issue-section tr:last-child td { border-bottom: 0; }
+.issue-section img { max-width: 100%; height: auto; border: 0; border-radius: var(--lf-radius-sm, 6px); margin: 8px 0; }
+.issue-section pre { background: var(--lf-code-bg, #f5f7fa); color: var(--lf-code-text, #273447); border: 1px solid var(--lf-border, #e4e8f0); border-radius: var(--lf-radius-sm, 6px); padding: 10px; overflow-x: auto; font-size: .875rem; line-height: 1.6; }
+.issue-section code { font-family: var(--lf-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace); font-size: 12px; color: var(--lf-code-text, #273447); }
+.issue-review { border-left: 3px solid var(--lf-accent, #315cc5); background: var(--lf-info-soft, #f8faff); border-radius: 0 var(--lf-radius-sm, 6px) var(--lf-radius-sm, 6px) 0; padding: 12px 14px; }
+.issue-empty { color: var(--lf-text-muted, #8792a3); font-size: 13px; }
+
+@media (max-width: 700px) {
+  body.issue-page { padding: 10px; }
+  .issue-header { padding: 4px 2px 12px; }
+  .issue-summary, .issue-context { padding: 12px; }
+  .issue-item { padding: 16px 0; }
+  .issue-item-head { display: block; }
+  .issue-badges { margin-top: 8px; }
+}
+
+/* Compact quick item: four short fields, operational history folded. */
+.issue-quick-fields {
+  display: grid;
+  grid-template-columns: 4em minmax(0, 1fr);
+  gap: 6px 12px;
+  margin: 14px 0;
+}
+.issue-quick-fields dt { color: var(--lf-text-muted, #71819a); font-size: 12px; font-weight: 600; }
+.issue-quick-fields dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.issue-quick-fields dd > :first-child { margin-top: 0; }
+.issue-quick-fields dd > :last-child { margin-bottom: 0; }
+.issue-quick details { border-top: 1px solid var(--lf-border, #edf0f4); padding: 8px 0; }
+.issue-quick summary { cursor: pointer; min-height: 40px; padding: 8px 0; color: var(--lf-text-muted, #52627a); font-size: 13px; }
+@media (max-width: 700px) {
+  .issue-quick-fields { grid-template-columns: 1fr; gap: 4px 0; }
+  .issue-quick-fields dt { margin-top: 8px; }
+}
+
+/* reader.css colours `body > header h1` with the document palette; keep the
+   issue header on the same text colour as the rest of the page. */
+.issue-header h1 { color: var(--lf-text, #0f2747); }

@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="{{ preference_theme|default('auto') }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta name="livefile-base" content="{{ base_path }}">
+  <meta name="livefile-theme" content="{{ preference_theme|default('auto') }}">
+  <title>访问统计 · Livefile</title>
+  <link rel="icon" href="{{ favicon('portal') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}?v={{ css_version|default(0) }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='catalog.css') }}?v={{ css_version|default(0) }}">
+  <script src="{{ url_for('static', filename='theme.js') }}"></script>
+</head>
+<body data-page="access-stats">
+  <header class="masthead">
+    <div class="wrap">
+      <div class="masthead-top">
+        <span class="mark" aria-hidden="true">文</span>
+        <span class="eyebrow">DOCUMENT HUB · 访问统计</span>
+        <span class="masthead-links">
+          <a class="masthead-link" href="{{ url_for('catalog') }}">文档中心</a>
+          <span data-theme-menu></span>
+        </span>
+      </div>
+      <h1>访问统计</h1>
+      <p class="lede">仅管理员可见。访问事件包含正文和资源请求；文档打开次数只统计阅读页打开，不把资源请求算成页面访问。</p>
+      <dl class="stats">
+        <div><dt>访问用户</dt><dd>{{ stats.totals.user_count }}</dd></div>
+        <div><dt>文档总数</dt><dd>{{ stats.totals.document_count }}</dd></div>
+        <div><dt>访问事件</dt><dd>{{ stats.totals.event_count }}</dd></div>
+        <div><dt>文档打开</dt><dd>{{ stats.totals.open_count }}</dd></div>
+      </dl>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="rank-section">
+      <h2 class="project-title">访问用户<span class="rule"></span></h2>
+      {% if stats.users %}
+      <div class="rank-scroll" role="region" aria-label="访问用户统计" tabindex="0">
+        <table class="rank-table">
+          <caption class="visually-hidden">每个用户访问的文档统计</caption>
+          <thead><tr><th>用户</th><th>访问文档数</th><th>访问事件</th><th>最近访问</th><th>操作</th></tr></thead>
+          <tbody>
+          {% for row in stats.users %}
+            <tr>
+              <td><code>{{ row.actor }}</code></td>
+              <td>{{ row.document_count }}</td>
+              <td>{{ row.event_count }}</td>
+              <td>{{ row.last_access[:19].replace('T', ' ') if row.last_access else '—' }}</td>
+              <td>
+                {% if row.actor == admin_email %}
+                <span class="rank-note">管理员</span>
+                {% else %}
+                <form method="post" action="{{ url_for('access_control_ban') }}" class="access-control-form">
+                  <input type="hidden" name="email" value="{{ row.actor }}">
+                  <button type="submit" class="btn btn-deny">拒绝访问</button>
+                </form>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <p class="empty">还没有用户访问记录。</p>
+      {% endif %}
+    </section>
+
+    <section class="rank-section">
+      <h2 class="project-title">已限制访问<span class="rule"></span></h2>
+      {% if banned %}
+      <div class="rank-scroll" role="region" aria-label="已限制访问的账号" tabindex="0">
+        <table class="rank-table">
+          <caption class="visually-hidden">被限制访问的账号</caption>
+          <thead><tr><th>账号</th><th>限制时间</th><th>操作人</th><th>备注</th><th>操作</th></tr></thead>
+          <tbody>
+          {% for row in banned %}
+            <tr>
+              <td><code>{{ row.email }}</code></td>
+              <td>{{ row.created_at[:19].replace('T', ' ') }}</td>
+              <td>{{ row.created_by or '—' }}</td>
+              <td>{{ row.note or '—' }}</td>
+              <td>
+                <form method="post" action="{{ url_for('access_control_unban') }}" class="access-control-form">
+                  <input type="hidden" name="email" value="{{ row.email }}">
+                  <button type="submit" class="btn">解除限制</button>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <p class="empty">没有被限制的账号。</p>
+      {% endif %}
+    </section>
+
+    <section class="rank-section">
+      <h2 class="project-title">文档访问<span class="rule"></span></h2>
+      {% if stats.documents %}
+      <div class="rank-scroll" role="region" aria-label="文档访问统计" tabindex="0">
+        <table class="rank-table">
+          <caption class="visually-hidden">每篇文档的访问用户和打开次数</caption>
+          <thead><tr><th>文档</th><th>访问用户</th><th>打开次数</th><th>最近访问</th></tr></thead>
+          <tbody>
+          {% for row in stats.documents %}
+            <tr>
+              <td><a href="{{ url_for('view', document_id=row.document_id, name=row.name) }}">{{ row.title }}</a></td>
+              <td>{{ row.user_count }}</td>
+              <td>{{ row.open_count }}</td>
+              <td>{{ row.last_access[:19].replace('T', ' ') if row.last_access else '—' }}</td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <p class="empty">还没有文档访问记录。</p>
+      {% endif %}
+    </section>
+  </main>
+</body>
+</html>

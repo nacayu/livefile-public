@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta name="livefile-base" content="{{ base_path }}">
+  <title>{{ doc.name }} · 压缩包内容</title>
+  <link rel="icon" href="{{ favicon('portal') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='file-preview.css') }}">
+  <script src="{{ url_for('static', filename='theme.js') }}"></script>
+</head>
+<body class="archive-page">
+  <header class="archive-head">
+    <div class="archive-bar">
+      <span class="archive-kicker">ZIP 目录</span>
+      <span data-theme-menu></span>
+    </div>
+    <h1>{{ doc.name }}</h1>
+    {% if listing.error %}
+    <p class="archive-meta">ZIP 压缩包 · 目录不可用</p>
+    {% else %}
+    <p class="archive-meta">{{ listing.total_entries }} 个条目 · 解压后总大小 {{ human_size(listing.total_size) }} · 仅读取目录，不会解压或修改压缩包</p>
+    {% endif %}
+  </header>
+  <main class="archive-body">
+    {% if listing.error %}
+    <div class="archive-error" role="alert">
+      <h2>无法列出压缩包内容</h2>
+      <p>{{ listing.error }}</p>
+      <p class="archive-hint">原始压缩包仍可下载；请使用页面顶部的“下载原文件”。</p>
+    </div>
+    {% else %}
+      {% if listing.truncated %}
+      <div class="archive-notice" role="status">仅显示前 {{ listing.entries|length }} 个条目，共 {{ listing.total_entries }} 个。请下载原文件查看全部内容。</div>
+      {% endif %}
+      {% if listing.entries %}
+      <table class="archive-table">
+        <caption class="archive-caption">压缩包中央目录（只读）</caption>
+        <thead>
+          <tr><th scope="col">名称</th><th scope="col">目录</th><th scope="col" class="archive-num">未压缩</th><th scope="col" class="archive-num">压缩后</th></tr>
+        </thead>
+        <tbody>
+          {% for entry in listing.entries %}
+          <tr>
+            <td class="archive-name{% if entry.is_dir %} archive-dir{% endif %}">
+              {{ entry.name }}{% if entry.is_dir and not entry.name.endswith('/') %}/{% endif %}
+            </td>
+            <td class="archive-path">{{ entry.directory or '—' }}</td>
+            <td class="archive-num">{% if entry.is_dir %}—{% else %}{{ human_size(entry.size) }}{% endif %}</td>
+            <td class="archive-num">{% if entry.is_dir %}—{% else %}{{ human_size(entry.compressed) }}{% endif %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <p class="archive-empty">压缩包为空。</p>
+      {% endif %}
+    {% endif %}
+  </main>
+</body>
+</html>

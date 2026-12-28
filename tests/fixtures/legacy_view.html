@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>{{ doc.name }} · 局域网阅读</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='view.css') }}">
+</head>
+<body data-document-id="{{ doc.id }}" data-preview-kind="{{ preview_kind }}">
+  <header><div><strong>{{ doc.name }}</strong><span class="small">局域网阅读与讨论</span></div><a href="{{ raw_url }}">下载原文件</a></header>
+  <main>
+    <section class="reading" aria-label="文档内容">
+      {% if preview_url %}<iframe id="document-frame" title="文档内容" sandbox="allow-same-origin" src="{{ preview_url }}"></iframe>
+      {% else %}<div class="unsupported"><h2>此文件暂不提供预览</h2><p>可以下载原文件，并在右侧添加全文评论。</p></div>{% endif %}
+    </section>
+    <aside>
+      <div class="aside-head"><h2>评论</h2><div class="buttons"><button id="whole" type="button">评论全文</button>{% if preview_kind == 'text' %}<button id="selection" type="button">评论选中文字</button>{% endif %}</div></div>
+      {% if preview_kind == 'pdf' %}<p class="hint">PDF 支持全文评论，暂不支持选区评论。</p>{% endif %}
+      <div id="notice" class="notice" role="status" aria-live="polite"></div>
+      <form id="comment-form">
+        <div id="comment-mode">评论全文</div>
+        <input id="author" name="author" maxlength="80" placeholder="你的名字" required>
+        <textarea id="content" name="content" maxlength="10000" placeholder="写下你的想法…" rows="4" required></textarea>
+        <button type="submit">发送评论</button>
+      </form>
+      <div id="threads" aria-live="polite"></div>
+    </aside>
+  </main>
+  <script src="{{ url_for('static', filename='anchors.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='view.js') }}" defer></script>
+</body>
+</html>

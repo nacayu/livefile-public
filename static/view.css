@@ -1,0 +1,767 @@
+/* Reader shell: topbar, outline, iframe, comments and issue dialogs.
+   Every colour and surface comes from the shared theme tokens in theme.css.
+   This file must not define a palette or per-theme overrides, so a single
+   data-theme switch retunes the whole shell. Literal fallbacks equal the light
+   value and only apply before theme.css has loaded. */
+:root {
+  font-family: var(--lf-font-sans, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans SC', sans-serif);
+  color: var(--lf-text, #1f2937);
+  background: var(--lf-canvas, #f4f5f7);
+  /* Real top bar height. view.js keeps it in sync so the reading surface and the
+     drawers follow a wrapped phone bar instead of a hard-coded 56px. */
+  --topbar-h: 56px;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--lf-canvas, #f4f5f7); color: var(--lf-text, #1f2937); }
+h1, h2, h3, h4, h5, h6 { text-wrap: balance; }
+p, blockquote { text-wrap: pretty; }
+
+/* ---- Top bar (56px) --------------------------------------------------------- */
+.topbar {
+  height: 56px;
+  background: var(--lf-surface, #fff);
+  border-bottom: 1px solid var(--lf-border, #e6e8ed);
+  color: var(--lf-text, #1f2937);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 18px;
+  gap: 14px;
+}
+.brand, .top-actions { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.brand-icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 40px;
+  border-radius: var(--lf-radius-sm, 6px);
+  background: var(--lf-accent-soft, #edf3ff);
+  color: var(--lf-accent-strong, #355fca);
+  font-weight: 700;
+  flex: none;
+}
+.brand div { min-width: 0; }
+.brand strong { display: block; font-size: 14px; color: var(--lf-text, #1f2937); max-width: min(55vw, 680px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.small { display: block; font-size: 11px; color: var(--lf-text-muted, #8792a3); margin-top: 3px; }
+a { color: var(--lf-accent, #365fbb); }
+.download {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 40px;
+  padding: 0 6px;
+  border-radius: var(--lf-radius-sm, 6px);
+  color: var(--lf-text-muted, #52627a);
+  font-size: 13px;
+  white-space: nowrap;
+  text-decoration: none;
+}
+.download:hover { color: var(--lf-accent, #315cc5); background: var(--lf-surface-subtle, #f3f6fc); text-decoration: underline; }
+[data-theme-menu] { display: inline-flex; align-items: center; }
+[data-theme-menu] button, [data-theme-menu] select, select[data-theme-menu] { min-height: 40px; }
+
+/* ---- Layout: resizable outline (default 240px), 340px comments, flat iframe - */
+main { position: relative; --outline-width: 240px; display: grid; grid-template-columns: minmax(0, 1fr); height: calc(100dvh - 56px); }
+main.comments-open { grid-template-columns: minmax(0, 1fr) 340px; }
+main.outline-open { grid-template-columns: var(--outline-width, 240px) minmax(0, 1fr); }
+main.outline-open.comments-open { grid-template-columns: var(--outline-width, 240px) minmax(0, 1fr) 340px; }
+.reading { min-width: 0; min-height: 0; padding: 16px 18px; }
+
+/* Document outline: every page gets the same left-hand navigation, built from the
+   document's own headings, so a reader never has to hunt for a top-of-page TOC. */
+.outline {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  border-right: 1px solid var(--lf-border, #e6e8ed);
+  background: var(--lf-surface, #fff);
+  padding: 16px 10px 22px 16px;
+}
+main.outline-open > .outline-resizer {
+  position: absolute;
+  z-index: 2;
+  top: 0; bottom: 0;
+  left: calc(var(--outline-width, 240px) - 4px);
+  width: 8px;
+  cursor: col-resize;
+  touch-action: none;
+}
+main:not(.outline-open) > .outline-resizer { display: none; }
+.outline-resizer::after {
+  content: "";
+  position: absolute;
+  top: 0; bottom: 0; left: 3px;
+  width: 2px;
+  border-radius: 2px;
+  background: transparent;
+  transition: background .12s ease;
+}
+main.outline-open > .outline-resizer:hover::after,
+main.outline-open > .outline-resizer.is-dragging::after,
+main.outline-open > .outline-resizer:focus-visible::after { background: var(--lf-accent, #315cc5); }
+main.outline-open > .outline-resizer:focus-visible { outline: 2px solid var(--lf-accent, #315cc5); outline-offset: 2px; }
+body.outline-resizing { cursor: col-resize; user-select: none; }
+body.outline-resizing .reading { pointer-events: none; }
+.outline-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 4px 8px; color: var(--lf-text-muted, #8792a3); font-size: 11px; letter-spacing: .08em; }
+.outline-list { list-style: none; margin: 0; padding: 0; }
+.outline-list li { margin: 0; }
+.outline-list a {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 5px 8px;
+  border-left: 2px solid transparent;
+  border-radius: 0 var(--lf-radius-sm, 6px) var(--lf-radius-sm, 6px) 0;
+  color: var(--lf-text-muted, #4a5a70);
+  font-size: 13px;
+  line-height: 1.45;
+  text-decoration: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.outline-list a:hover { background: var(--lf-surface-subtle, #f3f6fc); color: var(--lf-accent-strong, #24479b); }
+.outline-list a.is-active { background: var(--lf-accent-soft, #eef3ff); border-left-color: var(--lf-accent, #315cc5); color: var(--lf-accent-strong, #1c3c85); font-weight: 600; }
+.outline-list .lvl-1 > a { color: var(--lf-text, #2c3e57); font-weight: 600; }
+.outline-list .lvl-2 > a { padding-left: 18px; }
+.outline-list .lvl-3 > a { padding-left: 28px; font-size: 12px; color: var(--lf-text-muted, #62728a); }
+.outline-list .lvl-4 > a { padding-left: 38px; font-size: 12px; color: var(--lf-text-muted, #62728a); }
+.outline-list .lvl-5 > a { padding-left: 48px; font-size: 12px; color: var(--lf-text-muted, #718096); }
+.outline-list .lvl-6 > a { padding-left: 58px; font-size: 11px; color: var(--lf-text-muted, #718096); }
+.outline-empty { color: var(--lf-text-muted, #8792a3); font-size: 12px; padding: 6px 8px; }
+
+/* The document frame is a plain bordered surface, not a floating card. */
+iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 1px solid var(--lf-border, #e2e5ea);
+  background: var(--lf-surface, #fff);
+  border-radius: var(--lf-radius-sm, 6px);
+  box-shadow: none;
+}
+
+/* ---- Comments panel -------------------------------------------------------- */
+aside {
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  border-left: 1px solid var(--lf-border, #e6e8ed);
+  background: var(--lf-surface, #fff);
+  padding: 18px;
+}
+h2 { font-size: 17px; margin: 0; color: var(--lf-text, #1f2937); }
+.aside-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 16px; }
+.aside-head .hint { margin: 6px 0 0; }
+.buttons { display: flex; gap: 7px; flex-wrap: wrap; }
+button {
+  cursor: pointer;
+  min-height: 40px;
+  border: 1px solid var(--lf-border, #dbe1eb);
+  border-radius: var(--lf-radius-sm, 6px);
+  padding: 7px 11px;
+  background: var(--lf-surface, #fff);
+  color: var(--lf-text, #304868);
+  font: inherit;
+  font-size: 13px;
+}
+button:hover { background: var(--lf-surface-subtle, #f4f7fc); }
+button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible,
+select:focus-visible, summary:focus-visible {
+  outline: 2px solid var(--lf-accent, #4d7fe8);
+  outline-offset: 2px;
+}
+.icon-button { border: 0; padding: 0; color: var(--lf-text-muted, #78869b); font-size: 24px; line-height: 1; width: 40px; min-width: 40px; height: 40px; }
+.count { display: inline-block; min-width: 17px; border-radius: 999px; background: var(--lf-accent-soft, #e8efff); color: var(--lf-accent-strong, #315cc5); padding: 0 4px; text-align: center; font-size: 11px; }
+.selection-actions { position: fixed; z-index: 10; display: flex; align-items: center; gap: 6px; }
+.selection-actions[hidden] { display: none; }
+.selection-popover, .selection-mark { min-height: 40px; color: var(--lf-on-accent, #fff); border-color: var(--lf-accent, #315cc5); background: var(--lf-accent, #315cc5); box-shadow: 0 4px 18px color-mix(in srgb, var(--lf-text, #1d345c) 28%, transparent); padding: 8px 13px; }
+.selection-popover:hover, .selection-mark:hover { background: var(--lf-accent-strong, #244eac); }
+
+/* ---- Comment form and threads --------------------------------------------- */
+form { border: 1px solid var(--lf-border, #e4e8f0); background: var(--lf-surface-subtle, #fafbfc); border-radius: var(--lf-radius-md, 9px); margin: 16px 0; padding: 12px; }
+form input, form textarea {
+  display: block;
+  width: 100%;
+  min-height: 40px;
+  margin-top: 8px;
+  padding: 9px;
+  border: 1px solid var(--lf-border, #dce2eb);
+  border-radius: var(--lf-radius-sm, 6px);
+  background: var(--lf-surface, #fff);
+  color: var(--lf-text, #1f2937);
+  font: inherit;
+  font-size: 13px;
+}
+form textarea { min-height: 88px; resize: vertical; }
+
+/* The composer is a flat, layered panel: identity or name first, then the text
+   area, then the attachment and submit row. It must not read as a heavy card. */
+#comment-form {
+  display: grid;
+  gap: 10px;
+  margin: 14px 0 18px;
+  padding: 14px;
+  border: 1px solid var(--lf-border, #e4e8f0);
+  border-radius: var(--lf-radius-lg, 12px);
+  background: var(--lf-surface, #fff);
+}
+#comment-form input, #comment-form textarea { margin-top: 0; }
+#comment-form textarea:focus, #comment-form input:focus { border-color: var(--lf-accent, #315cc5); }
+.composer-mode { font-weight: 600; color: var(--lf-text-muted, #738096); }
+.comment-identity {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--lf-accent-soft, #e3ecfa);
+  border-radius: var(--lf-radius-md, 8px);
+  background: var(--lf-accent-soft, #e3ecfa);
+  color: var(--lf-accent-strong, #1b448f);
+  font-size: 13px;
+  line-height: 1.4;
+}
+.comment-avatar {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--lf-accent, #2457b2);
+  color: var(--lf-on-accent, #fff);
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+.comment-identity-text { min-width: 0; overflow-wrap: anywhere; }
+.comment-identity strong { color: var(--lf-accent-strong, #1b448f); }
+.composer-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.composer-tools .attachment-picker { margin-top: 0; }
+.form-actions { display: flex; align-items: center; justify-content: flex-end; gap: 6px; margin-top: 0; }
+.form-actions button[type='submit'] { background: var(--lf-accent, #315cc5); color: var(--lf-on-accent, #fff); border-color: var(--lf-accent, #315cc5); }
+.form-actions button[type='submit']:hover { background: var(--lf-accent-strong, #244eac); }
+#comment-mode, .hint, .notice { font-size: 12px; color: var(--lf-text-muted, #738096); overflow-wrap: anywhere; }
+.notice { color: var(--lf-danger, #a24919); margin-top: 10px; }
+.notice:not(:empty) {
+  padding: 6px 9px;
+  border: 1px solid var(--lf-danger, #a24919);
+  border-radius: var(--lf-radius-sm, 6px);
+  background: var(--lf-danger-soft, #fdecea);
+}
+#threads { display: grid; gap: 10px; }
+.thread-tone-0 { --thread-accent: #3b6fd8; }
+.thread-tone-1 { --thread-accent: #0f8b8d; }
+.thread-tone-2 { --thread-accent: #2f8f5b; }
+.thread-tone-3 { --thread-accent: #a56a12; }
+.thread-tone-4 { --thread-accent: #c05621; }
+.thread-tone-5 { --thread-accent: #c2416b; }
+.thread-tone-6 { --thread-accent: #7c5cd6; }
+.thread-tone-7 { --thread-accent: #64748b; }
+.thread {
+  border: 1px solid var(--lf-border, #e4e8f0);
+  border-left: 3px solid var(--thread-accent, var(--lf-accent, #315cc5));
+  border-radius: var(--lf-radius-lg, 12px);
+  background: var(--lf-surface, #fff);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--lf-text, #1f2937) 6%, transparent);
+  overflow: hidden;
+  padding: 0;
+}
+.thread.active {
+  background: var(--lf-surface-subtle, #f8faff);
+  box-shadow: 0 0 0 2px var(--lf-accent-soft, #e8efff);
+}
+.thread-summary { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; min-height: 40px; padding: 11px 12px; cursor: pointer; list-style: none; }
+.thread-summary:hover { background: var(--lf-surface-subtle, #f5f7fb); }
+.thread[open] .thread-summary { border-bottom: 1px solid var(--lf-border, #e4e8f0); }
+.thread-summary-main { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 4px; }
+.thread-summary-author { display: flex; align-items: center; gap: 6px; min-width: 0; color: var(--lf-text-muted, #71819a); font-size: 12px; }
+.thread-summary-author-name { min-width: 0; color: var(--lf-text, #1f2937); font-weight: 650; overflow-wrap: anywhere; }
+.thread-summary::-webkit-details-marker { display: none; }
+.thread-summary:focus-visible { outline: 2px solid var(--lf-accent, #4d7fe8); outline-offset: 2px; border-radius: var(--lf-radius-sm, 6px); }
+.thread-preview { flex: 1; min-width: 0; color: var(--lf-text, #334862); font-size: 13px; line-height: 1.5; }
+.thread-preview-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+.thread-whole { display: block; margin-bottom: 3px; color: var(--lf-text-muted, #71819a); font-size: 11px; font-weight: 600; }
+.thread-summary-meta { display: flex; flex: none; align-items: center; gap: 7px; color: var(--lf-text-muted, #8792a3); font-size: 11px; white-space: nowrap; }
+.thread-chevron { color: var(--lf-text-muted, #71819a); font-size: 17px; line-height: 1; }
+.thread[open] .thread-chevron { transform: rotate(180deg); }
+@media (prefers-reduced-motion: no-preference) {
+  .thread-chevron { transition: transform .18s ease; }
+}
+.thread-body { padding: 10px 12px 12px; }
+.thread:not([open]) > .thread-body { display: none; }
+.thread-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 12px; color: var(--lf-text-muted, #8a96a7); }
+.thread-author { display: inline-flex; align-items: center; gap: 7px; min-width: 0; }
+.thread-avatar {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 1px solid color-mix(in srgb, var(--thread-accent, #64748b) 38%, transparent);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--thread-accent, #64748b) 16%, var(--lf-surface, #fff));
+  color: var(--lf-text, #1f2937);
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+.thread-avatar-summary { width: 20px; height: 20px; font-size: 10px; }
+.thread-head strong { min-width: 0; color: var(--lf-text, #334862); overflow-wrap: anywhere; }
+.thread-time { flex: none; white-space: nowrap; }
+.thread p { margin: 8px 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; line-height: 1.6; }
+.quote {
+  border-left: 3px solid var(--lf-accent, #98b4ef);
+  padding: 6px 9px;
+  background: var(--lf-surface-subtle, #f4f7fe);
+  color: var(--lf-text-muted, #55657b);
+  font-size: 12px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: calc(9.6em + 12px);
+  overflow-y: auto;
+}
+.thread .stale {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0;
+  padding: 4px 8px;
+  border: 1px solid var(--lf-warning, #9a6400);
+  border-radius: var(--lf-radius-sm, 6px);
+  background: var(--lf-warning-soft, #fdf1dc);
+  color: var(--lf-warning, #9a6400);
+  font-size: 12px;
+}
+.thread .stale::before { content: '!'; font-weight: 700; color: var(--lf-danger, #b42318); }
+.reply {
+  margin: 10px 0 0 8px;
+  padding: 9px 10px 9px 12px;
+  border: 1px solid var(--lf-border, #e4e8f0);
+  border-left: 3px solid var(--thread-accent, var(--lf-accent, #315cc5));
+  border-radius: var(--lf-radius-sm, 6px);
+  background: var(--lf-surface-subtle, #f7f9fd);
+}
+.thread button { margin: 5px 4px 0 0; }
+.threads-empty {
+  margin: 14px 0 4px;
+  padding: 18px 14px;
+  border: 1px dashed var(--lf-border, #d8dee8);
+  border-radius: var(--lf-radius-md, 8px);
+  background: var(--lf-surface-subtle, #eef1f5);
+  color: var(--lf-text-muted, #64748b);
+  font-size: 13px;
+  line-height: 1.6;
+  text-align: center;
+}
+.unsupported { background: var(--lf-surface, #fff); color: var(--lf-text, #1f2937); padding: 30px; border-radius: var(--lf-radius-md, 9px); }
+
+/* ---- Compact screens: drawers over the reading surface --------------------- */
+@media (max-width: 1100px) {
+  /* Keep the reading surface at viewport height. Panels float over it rather than
+     taking vertical space away from the document on compact screens. */
+  main, main.outline-open, main.comments-open, main.outline-open.comments-open {
+    display: flex;
+    flex-direction: column;
+    height: calc(100dvh - 56px);
+    min-height: 0;
+  }
+  .reading { display: flex; flex-direction: column; flex: 1 1 auto; height: auto; min-height: 0; overflow: hidden; }
+  .reading iframe { flex: 1 1 auto; height: auto; min-height: 0; }
+  #outline-resizer { display: none; }
+  #outline, #comments-panel {
+    position: fixed;
+    top: 56px;
+    bottom: 0;
+    z-index: 5;
+    width: min(360px, 88vw);
+    max-height: none;
+    min-height: 0;
+    overflow-y: auto;
+    background: var(--lf-surface, #fff);
+    box-shadow: 0 16px 42px color-mix(in srgb, var(--lf-text, #17243a) 22%, transparent);
+  }
+  #outline { left: 0; right: auto; border-right: 1px solid var(--lf-border, #e6e8ed); border-bottom: 0; }
+  #comments-panel { left: auto; right: 0; border-left: 1px solid var(--lf-border, #e6e8ed); border-top: 0; }
+  .outline-head, #comments-panel .aside-head {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: inherit;
+    padding-top: 16px;
+  }
+  .reader-drawer-backdrop {
+    position: fixed;
+    inset: 56px 0 0;
+    z-index: 4;
+    width: auto;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: color-mix(in srgb, var(--lf-text, #17243a) 38%, transparent);
+    box-shadow: none;
+    cursor: default;
+  }
+}
+@media (max-width: 760px) {
+  /* The bar grows with its content instead of hiding controls in a horizontal
+     scroller. Every control stays inside the viewport and reachable. */
+  .topbar { height: auto; min-height: 56px; padding: 6px 12px; gap: 8px; flex-wrap: wrap; }
+  .brand-icon, .small { display: none; }
+  .brand strong { max-width: 20vw; }
+  .top-actions { flex: 1 1 100%; flex-wrap: wrap; gap: 5px; }
+  .top-actions > * { flex-shrink: 0; }
+  .top-actions #outline-show { order: -2; }
+  .top-actions #comments-toggle { order: -1; }
+  .top-actions button { padding-left: 7px; padding-right: 7px; }
+  main, main.outline-open, main.comments-open, main.outline-open.comments-open {
+    display: flex;
+    flex-direction: column;
+    height: calc(100dvh - var(--topbar-h, 56px));
+    min-height: 0;
+  }
+  .reading { flex: 1 1 auto; height: auto; min-height: 0; padding: 8px; }
+  #outline, #comments-panel { top: var(--topbar-h, 56px); }
+  .reader-drawer-backdrop { inset: var(--topbar-h, 56px) 0 0; }
+}
+
+/* ---- Image lightbox ---------------------------------------------------------
+   A media viewer stays dark on purpose: a light sheet would tint the image and
+   make colour judgement harder. It is not a theme surface, so it keeps its own
+   fixed neutral overlay. */
+.image-viewer { position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column; background: rgba(20, 28, 41, .97); color: #f5f7fc; }
+.image-toolbar { height: 64px; flex: none; display: flex; justify-content: space-between; align-items: center; gap: 20px; padding: 0 20px; color: #f5f7fc; }
+.image-caption { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+.image-controls { display: flex; align-items: center; gap: 8px; flex: none; }
+.image-controls button { color: #f5f7fc; background: #303b4d; border-color: #465469; min-width: 40px; }
+.image-controls button:hover { background: #44536b; }
+#image-zoom-level { min-width: 46px; text-align: center; font-size: 12px; }
+.image-canvas { flex: 1; min-height: 0; overflow: auto; display: grid; place-items: safe center; padding: 24px; }
+.image-canvas img { display: block; max-width: none; flex: none; object-fit: contain; box-shadow: 0 6px 32px #0006; }
+@media (max-width: 600px) { .image-toolbar { padding: 0 10px; gap: 8px; } .image-controls { gap: 4px; } .image-controls button { padding: 7px; } .image-canvas { padding: 12px; } }
+
+/* Theme picker: a button plus a themed popup. Every colour comes from the
+   --lf-* tokens; each option carries data-theme so its dots preview that
+   palette. theme.css owns the palette, this file only owns the chrome. */
+.lf-theme-picker { position: relative; display: inline-flex; align-items: center; }
+.lf-theme-button {
+  display: inline-flex; align-items: center; gap: 6px;
+  min-height: 40px; min-width: 40px;
+  padding: 4px 8px;
+  font: inherit; font-size: 13px; line-height: 1;
+  color: var(--lf-text); background: var(--lf-surface);
+  border: 1px solid var(--lf-border-strong); border-radius: var(--lf-radius-sm);
+  cursor: pointer;
+}
+.lf-theme-button:hover { background: var(--lf-surface-subtle); }
+.lf-theme-button:focus-visible { outline: 2px solid var(--lf-accent); outline-offset: 2px; }
+.lf-theme-dots { display: inline-flex; align-items: center; gap: 2px; flex: none; }
+.lf-theme-dot {
+  display: block; width: 9px; height: 9px; border-radius: 50%;
+  border: 1px solid var(--lf-border);
+}
+.lf-theme-dot--canvas { background: var(--lf-canvas); }
+.lf-theme-dot--surface { background: var(--lf-surface); }
+.lf-theme-dot--accent { background: var(--lf-accent); }
+.lf-theme-caret {
+  flex: none; width: 0; height: 0;
+  border-left: 4px solid transparent; border-right: 4px solid transparent;
+  border-top: 5px solid currentColor;
+}
+.lf-theme-menu {
+  position: absolute; top: calc(100% + 6px); right: 0; z-index: 60;
+  display: flex; flex-direction: column; gap: 2px;
+  min-width: 190px; max-width: calc(100vw - 24px);
+  padding: 6px;
+  background: var(--lf-surface); color: var(--lf-text);
+  border: 1px solid var(--lf-border-strong);
+  border-radius: var(--lf-radius-md);
+  box-shadow: 0 12px 32px rgba(15, 23, 42, .28);
+}
+.lf-theme-menu[hidden] { display: none; }
+.lf-theme-option {
+  display: flex; align-items: center; gap: 8px;
+  width: 100%; min-height: 40px;
+  padding: 4px 8px;
+  font: inherit; font-size: 13px; text-align: left;
+  color: var(--lf-text); background: var(--lf-surface);
+  border: 0; border-radius: var(--lf-radius-sm);
+  cursor: pointer;
+}
+.lf-theme-option:hover { background: var(--lf-surface-subtle); }
+.lf-theme-option:focus-visible { outline: 2px solid var(--lf-accent); outline-offset: -2px; }
+.lf-theme-option[aria-checked="true"] { background: var(--lf-accent-soft); font-weight: 600; }
+.lf-theme-name { flex: 1; min-width: 0; }
+.lf-theme-check { flex: none; width: 14px; text-align: center; color: var(--lf-accent-strong); }
+@media (pointer: coarse) {
+  .lf-theme-button, .lf-theme-option { min-height: 44px; }
+}
+
+/* Requirement issue view: refresh banner, submission notice, structured input. */
+.issue-update-banner, .issue-submitted { margin: 10px 22px 0; padding: 10px 14px; border-radius: var(--lf-radius-md, 9px); font-size: 13px; display: flex; align-items: center; gap: 10px; }
+.issue-update-banner { background: var(--lf-info-soft, #eef4ff); border: 1px solid var(--lf-border, #c8d9ff); color: var(--lf-info, #24479b); }
+.issue-update-banner button { margin-left: auto; }
+.issue-submitted { background: var(--lf-success-soft, #edf9f0); border: 1px solid var(--lf-border, #bfe6c8); color: var(--lf-success, #1f6b36); }
+.requirement-dialog {
+  width: min(620px, calc(100vw - 32px));
+  max-width: none;
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  border: 1px solid var(--lf-border, #e4e8f0);
+  border-radius: var(--lf-radius-lg, 14px);
+  background: var(--lf-surface, #fff);
+  color: var(--lf-text, #1f2937);
+  box-shadow: 0 24px 80px color-mix(in srgb, var(--lf-text, #101b30) 25%, transparent);
+  overflow: hidden;
+}
+.requirement-dialog::backdrop { background: color-mix(in srgb, var(--lf-text, #111827) 60%, transparent); }
+.requirement-dialog .requirement-form {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 32px);
+  margin: 0;
+  padding: 20px;
+  border: 0;
+  background: transparent;
+}
+.requirement-dialog-head h2 { margin: 0; font-size: 19px; color: var(--lf-text, #1f2937); }
+.requirement-dialog-head p { margin: 4px 0 14px; color: var(--lf-text-muted, #738096); font-size: 13px; }
+.requirement-hint {
+  margin: 0 0 14px; padding: 8px 10px; border: 1px solid var(--lf-border, #e4e9f2); border-radius: var(--lf-radius-sm, 8px);
+  background: var(--lf-surface-subtle, #f7f9fc); color: var(--lf-text-muted, #5c6c84); font-size: 12px; line-height: 1.55;
+}
+.requirement-hint code { padding: 0 3px; border-radius: 4px; background: var(--lf-code-bg, #eef2f8); color: var(--lf-code-text, #273447); font-size: 11px; }
+.requirement-fields { display: grid; gap: 12px; min-height: 0; overflow-y: auto; padding-right: 4px; }
+.requirement-fields label { display: block; font-size: 13px; font-weight: 600; }
+.requirement-required, .requirement-optional { margin-left: 4px; color: var(--lf-text-muted, #8792a3); font-size: 11px; font-weight: 400; }
+.requirement-dialog .requirement-fields input,
+.requirement-dialog .requirement-fields textarea,
+.requirement-dialog .requirement-fields select {
+  display: block; width: 100%; min-height: 40px; margin-top: 6px; padding: 9px 10px;
+  border: 1px solid var(--lf-border, #dce2eb); border-radius: var(--lf-radius-sm, 6px); background: var(--lf-surface, #fff);
+  color: var(--lf-text, #1f2937); font: inherit; font-weight: 400; line-height: 1.5;
+}
+.requirement-dialog textarea { resize: vertical; }
+.requirement-dialog ::placeholder { color: var(--lf-text-muted, #8792a3); opacity: 1; }
+.requirement-error { margin: 14px 0 0; color: var(--lf-danger, #a24919); font-size: 13px; }
+.requirement-actions { display: flex; flex: none; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--lf-border, #edf0f4); background: var(--lf-surface, #fff); }
+.requirement-actions button[type="submit"] { background: var(--lf-accent, #315cc5); border-color: var(--lf-accent, #315cc5); color: var(--lf-on-accent, #fff); }
+.requirement-actions button:disabled { opacity: .6; cursor: wait; }
+.requirement-priority { display: flex; align-items: center; gap: 8px; margin-right: auto; color: var(--lf-text-muted, #738096); font-size: 12px; font-weight: 400; }
+.requirement-priority select { width: auto; margin: 0; padding: 6px 8px; }
+.requirement-context { margin: 0 0 12px; border: 1px solid var(--lf-border, #e4e8f0); border-radius: var(--lf-radius-sm, 6px); background: var(--lf-surface-subtle, #f8fafc); padding: 8px 10px; font-size: 12px; color: var(--lf-text-muted, #52627a); }
+.requirement-context summary { cursor: pointer; font-weight: 600; }
+.requirement-context div { margin-top: 6px; white-space: pre-wrap; line-height: 1.55; max-height: 110px; overflow-y: auto; }
+.requirement-scopes { margin: 0; padding: 0; border: 0; min-width: 0; }
+.requirement-scopes legend { padding: 0; color: var(--lf-text, #334862); font-size: 13px; font-weight: 600; }
+.requirement-scope { display: flex; align-items: flex-start; gap: 8px; margin-top: 7px; padding: 7px 9px; border: 1px solid var(--lf-border, #e4e8f0); border-radius: var(--lf-radius-sm, 6px); background: var(--lf-surface, #fff); font-weight: 400; cursor: pointer; }
+.requirement-scope input { margin: 3px 0 0; flex: none; }
+.requirement-scope span { min-width: 0; }
+.requirement-scope strong { display: block; color: var(--lf-text, #334862); font-size: 12px; }
+.requirement-scope small { display: block; margin-top: 2px; color: var(--lf-text-muted, #8792a3); font-size: 11px; line-height: 1.4; }
+.requirement-scope:hover { border-color: var(--lf-accent, #c8d9ff); background: var(--lf-surface-subtle, #f8faff); }
+
+.attachment-picker { position: relative; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; margin-top: 8px; padding: 0 12px; border: 1px dashed var(--lf-border-strong, #afb8c1); border-radius: var(--lf-radius-sm, 6px); font-size: 13px; white-space: nowrap; color: var(--lf-accent, #315cc5); cursor: pointer; }
+.attachment-picker:hover { background: var(--lf-accent-soft, #dbeafe); border-color: var(--lf-accent, #315cc5); }
+.attachment-picker:focus-within { outline: 2px solid var(--lf-accent, #4d7fe8); outline-offset: 2px; }
+/* The native file input stays focusable for keyboard users but never renders
+   its own "Choose Files" chrome, which used to wrap the label onto two lines. */
+.attachment-picker input { position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; border: 0; opacity: 0; pointer-events: none; }
+.attachment-preview { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.attachment-preview:empty { display: none; }
+.attachment-thumb { position: relative; width: 96px; height: 72px; border: 1px solid var(--lf-border, #dce2eb); border-radius: var(--lf-radius-md, 8px); overflow: hidden; background: var(--lf-surface-subtle, #f4f7fc); }
+.attachment-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.attachment-thumb button { position: absolute; top: 2px; right: 2px; width: 24px; min-width: 24px; height: 24px; min-height: 24px; padding: 0; border-radius: 50%; background: var(--lf-surface, #fff); color: var(--lf-danger, #a22b22); }
+.thread-attachments { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.thread-attachments img { width: 96px; height: 72px; object-fit: cover; border-radius: var(--lf-radius-md, 8px); border: 1px solid var(--lf-border, #dce2eb); cursor: zoom-in; }
+.attachment-error { color: var(--lf-danger, #a22b22); font-size: 12px; }
+
+/* Readers can read the document and existing comments. A signed-in reader
+   with read access (data-comment-identity) may also write comments, so the
+   composer stays visible for them. Administrative controls stay admin-only. */
+body[data-can-write="0"] #move-open,
+body[data-can-write="0"] #requirement-open,
+body[data-can-write="0"] #requirement-dialog {
+  display: none !important;
+}
+body[data-can-write="0"]:not([data-comment-identity="1"]) #comment-form,
+body[data-can-write="0"]:not([data-comment-identity="1"]) #selection-popover,
+body[data-can-write="0"]:not([data-comment-identity="1"]) #whole,
+body[data-can-write="0"]:not([data-comment-identity="1"]) #selection {
+  display: none !important;
+}
+
+/* ---- Reading settings -------------------------------------------------------
+   The details/summary trigger sits in the topbar and the panel floats under it,
+   so opening it never changes the 56px bar height. The panel is fixed rather
+   than absolute because on narrow screens .top-actions becomes a horizontal
+   scroller, and an absolutely positioned child would be clipped by it. */
+.reading-settings { flex: none; }
+.reading-settings > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 40px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: var(--lf-radius-sm, 6px);
+  color: var(--lf-text-muted);
+  font-size: 13px;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+.reading-settings > summary::-webkit-details-marker { display: none; }
+.reading-settings > summary::after { content: '▾'; font-size: 11px; line-height: 1; }
+.reading-settings > summary:hover { color: var(--lf-accent); background: var(--lf-surface-subtle); }
+.reading-settings[open] > summary { color: var(--lf-accent-strong); background: var(--lf-accent-soft); border-color: var(--lf-accent); }
+.reading-settings-panel {
+  position: fixed;
+  top: 56px;
+  right: 18px;
+  z-index: 7;
+  display: grid;
+  gap: 12px;
+  width: min(300px, calc(100vw - 24px));
+  max-height: calc(100dvh - 68px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 14px;
+  border: 1px solid var(--lf-border);
+  border-radius: var(--lf-radius-md, 8px);
+  background: var(--lf-surface);
+  color: var(--lf-text);
+  box-shadow: 0 16px 40px color-mix(in srgb, var(--lf-text) 22%, transparent);
+}
+.reading-settings-panel label { display: grid; gap: 6px; margin: 0; color: var(--lf-text-muted); font-size: 12px; font-weight: 600; }
+.reading-settings-panel select {
+  width: 100%;
+  min-height: 40px;
+  padding: 7px 9px;
+  border: 1px solid var(--lf-border);
+  border-radius: var(--lf-radius-sm, 6px);
+  background: var(--lf-surface);
+  color: var(--lf-text);
+  font: inherit;
+  font-size: 13px;
+}
+.reading-settings-panel select:hover { border-color: var(--lf-border-strong); }
+.reading-settings-panel :focus-visible { outline: 2px solid var(--lf-accent); outline-offset: 2px; }
+.reading-zoom { display: flex; gap: 6px; }
+.reading-zoom > button { flex: none; min-width: 40px; min-height: 40px; padding: 0 10px; font-size: 14px; line-height: 1; }
+#reading-zoom-level { flex: 1 1 auto; min-width: 64px; font-size: 13px; font-variant-numeric: tabular-nums; }
+/* A zoom other than 100% turns the percentage into the reset target. */
+body:not([data-content-zoom="100"]) #reading-zoom-level {
+  border-color: var(--lf-accent);
+  background: var(--lf-accent);
+  color: var(--lf-on-accent);
+  font-weight: 600;
+}
+body:not([data-content-zoom="100"]) #reading-zoom-level:hover { background: var(--lf-accent-strong); border-color: var(--lf-accent-strong); }
+/* 80% and 160% are the hard stops; mark them differently from a mid-range zoom. */
+body[data-content-zoom="80"] #reading-zoom-level,
+body[data-content-zoom="160"] #reading-zoom-level {
+  border-color: var(--lf-warning);
+  background: var(--lf-warning-soft);
+  color: var(--lf-warning);
+}
+body[data-content-zoom="80"] #reading-zoom-level:hover,
+body[data-content-zoom="160"] #reading-zoom-level:hover {
+  border-color: var(--lf-warning);
+  background: var(--lf-warning-soft);
+  color: var(--lf-warning);
+}
+#reading-zoom-out:disabled,
+#reading-zoom-in:disabled { opacity: .45; cursor: not-allowed; background: var(--lf-surface-subtle); color: var(--lf-text-muted); border-color: var(--lf-border); }
+#reading-zoom-out:disabled:hover,
+#reading-zoom-in:disabled:hover { background: var(--lf-surface-subtle); }
+@media (max-width: 760px) {
+  /* The bar wraps, so anchor the floating panels to its real bottom instead of
+     the hard-coded 56px. They stay attached while the page scrolls. */
+  .topbar { position: relative; }
+  .reading-settings > summary { padding: 0 8px; }
+  .reading-settings-panel {
+    position: absolute;
+    top: calc(100% + 4px);
+    right: 0;
+    left: auto;
+    width: min(300px, calc(100vw - 24px));
+  }
+}
+
+/* ---- Access list (administrators only) ------------------------------------ */
+.access-people { position: relative; }
+.access-people > summary {
+  display: inline-flex; align-items: center; min-height: 40px; padding: 0 10px;
+  border: 1px solid var(--lf-border, #dbe1eb); border-radius: var(--lf-radius-sm, 6px);
+  background: var(--lf-surface, #fff); color: var(--lf-text, #304868);
+  font-size: 13px; cursor: pointer; list-style: none;
+}
+.access-people > summary::-webkit-details-marker { display: none; }
+.access-people[open] > summary { border-color: var(--lf-accent, #315cc5); color: var(--lf-accent-strong, #1b448f); }
+.access-people-panel {
+  position: fixed; top: 60px; right: 18px; z-index: 30;
+  width: min(360px, calc(100vw - 24px)); max-height: min(60vh, 420px); overflow-y: auto;
+  padding: 12px 14px; border: 1px solid var(--lf-border, #dbe1eb);
+  border-radius: var(--lf-radius-md, 8px); background: var(--lf-surface, #fff);
+  box-shadow: 0 12px 32px color-mix(in srgb, var(--lf-text, #17243a) 18%, transparent);
+}
+.access-people-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.access-people-list li { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px; }
+.access-people-list code { font-family: var(--lf-font-mono, ui-monospace, monospace); overflow-wrap: anywhere; }
+.access-people-kind {
+  flex: none; font-size: 11px; padding: 1px 8px; border-radius: 999px;
+  color: var(--lf-success, #1f7a4d); background: var(--lf-success-soft, #e5f5ec);
+}
+.access-people-kind.request { color: var(--lf-warning, #986200); background: var(--lf-warning-soft, #fdf1dc); }
+.access-people-empty { margin: 0; font-size: 13px; color: var(--lf-text-muted, #738096); }
+
+/* With a wrapping topbar the access list anchors to its real bottom. */
+@media (max-width: 760px) {
+  .access-people { position: static; }
+  .access-people-panel {
+    position: absolute;
+    top: calc(100% + 4px);
+    right: 0;
+    width: min(360px, calc(100vw - 24px));
+  }
+}
+
+/* ---- Phones: comfortable tapping and no iOS zoom --------------------------- */
+/* 44px targets and 16px form text are the phone baseline: smaller targets are
+   hard to hit, and a smaller input font makes iOS Safari zoom the page when a
+   field gets focus. The baseline uses !important on purpose: component rules
+   such as ".search input" would otherwise outrank a plain element selector and
+   keep the desktop sizes on a phone. */
+@media (max-width: 760px) {
+  .topbar a, .topbar button, .topbar summary, .topbar select,
+  .outline-list a, .buttons button, .form-actions button, .thread-summary,
+  .attachment-picker, .comment-delete, .reply button,
+  [data-theme-menu], [data-theme-menu] button, .lf-theme-button, .theme-menu-option,
+  .reading-settings > summary, .reading-zoom button,
+  .access-people > summary, .image-controls button, .icon-button {
+    min-height: 44px !important;
+  }
+  .topbar button, .topbar a { min-width: 44px !important; }
+  .icon-button, .reading-zoom button, .image-controls button { min-width: 44px !important; }
+  input, select, textarea { font-size: 16px !important; }
+  a, button, summary, select, label { touch-action: manipulation; }
+  .topbar {
+    padding-left: max(12px, env(safe-area-inset-left));
+    padding-right: max(12px, env(safe-area-inset-right));
+  }
+  #outline, #comments-panel { padding-bottom: max(18px, env(safe-area-inset-bottom)); }
+}

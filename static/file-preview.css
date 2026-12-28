@@ -1,0 +1,203 @@
+/* Shared preview surfaces: video, ZIP directory listing, and line-numbered code.
+   Loaded by view.html and by the trusted iframe pages rendered by the reader.
+   Every rule is scoped to a preview class so it cannot alter reader layout.
+   Colours and surfaces come from theme.css tokens; this file defines no theme
+   palette and no per-theme override. */
+
+/* ---- Video (direct <video>, never an iframe) --------------------------------- */
+/* The video letterbox stays near-black so the picture is not tinted. */
+.video-preview {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 320px;
+  max-height: 100%;
+  object-fit: contain;
+  background: #0b0f15;
+  border: 1px solid var(--lf-border, #e2e5ea);
+  border-radius: var(--lf-radius-sm, 6px);
+  box-shadow: none;
+}
+
+@media (max-width: 760px) {
+  .video-preview { min-height: 220px; }
+}
+
+/* ---- Line-numbered text / code preview --------------------------------------- */
+body.code-preview-body {
+  box-sizing: border-box;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  overflow-wrap: normal;
+  background: var(--lf-canvas, #fff);
+  color: var(--lf-text, #1f2937);
+  font-size: 13px;
+  line-height: 1.65;
+}
+
+.code-view {
+  min-height: 100vh;
+  overflow-x: auto;
+  background: var(--lf-canvas, #fff);
+}
+
+.code-block {
+  margin: 0;
+  padding: 16px 0 24px;
+  min-width: max-content;
+  overflow: visible;
+  background: transparent;
+  color: inherit;
+  border: 0;
+  border-radius: 0;
+  font-family: var(--lf-font-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace);
+  font-size: 13px;
+  line-height: 1.65;
+  tab-size: 4;
+  white-space: pre;
+}
+
+.code-line {
+  display: inline;
+}
+
+/* Generated content is not part of body.textContent: comment anchors keep the
+   exact source text and selecting/copying code never includes the gutter. */
+.code-line::before {
+  content: attr(data-line);
+  display: inline-block;
+  width: 4.8em;
+  margin-right: 1em;
+  padding-right: .8em;
+  border-right: 1px solid var(--lf-border, #e6e8ed);
+  background: var(--lf-surface-subtle, #fbfcfd);
+  color: var(--lf-text-muted, #9aa6b8);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* ---- Oversized text fallback (inside the reader iframe) ---------------------- */
+body.preview-notice-page {
+  margin: 0;
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: var(--lf-canvas, #f4f5f7);
+  color: var(--lf-text, #1f2937);
+  font-family: var(--lf-font-sans, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans SC', sans-serif);
+}
+
+.preview-notice {
+  max-width: 560px;
+  padding: 26px 30px;
+  background: var(--lf-surface, #fff);
+  border: 1px solid var(--lf-border, #e2e5ea);
+  border-radius: var(--lf-radius-lg, 12px);
+  box-shadow: none;
+}
+
+.preview-notice h2 { margin: 0 0 12px; font-size: 18px; color: var(--lf-text, #1f2937); }
+.preview-notice p { margin: 8px 0; font-size: 14px; line-height: 1.7; color: var(--lf-text-muted, #52627a); overflow-wrap: anywhere; }
+
+/* ---- ZIP central-directory listing ------------------------------------------ */
+body.archive-page {
+  box-sizing: border-box;
+  margin: 0;
+  min-height: 100vh;
+  background: var(--lf-canvas, #f4f5f7);
+  color: var(--lf-text, #1f2937);
+  font-family: var(--lf-font-sans, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans SC', sans-serif);
+}
+
+body.archive-page *,
+body.archive-page *::before,
+body.archive-page *::after { box-sizing: border-box; }
+
+.archive-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 14px 24px 16px;
+  background: var(--lf-surface, #fff);
+  color: var(--lf-text, #1f2937);
+  border-bottom: 1px solid var(--lf-border, #e6e8ed);
+}
+
+.archive-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; margin-bottom: 2px; }
+.archive-kicker { color: var(--lf-text-muted, #738096); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; }
+[data-theme-menu] { display: inline-flex; align-items: center; }
+
+.archive-head h1 {
+  margin: 0 0 6px;
+  font-size: 18px;
+  color: var(--lf-text, #1f2937);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.archive-meta { margin: 0; font-size: 12px; color: var(--lf-text-muted, #738096); overflow-wrap: anywhere; }
+.archive-body { padding: 18px 24px 40px; }
+
+.archive-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--lf-surface, #fff);
+  border: 1px solid var(--lf-border, #e2e5ea);
+  border-radius: var(--lf-radius-md, 10px);
+  overflow: hidden;
+  font-size: 13px;
+}
+
+.archive-table th,
+.archive-table td {
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--lf-border, #edf0f4);
+  text-align: left;
+  vertical-align: top;
+}
+
+.archive-table th {
+  background: var(--lf-surface-subtle, #f8fafc);
+  color: var(--lf-text-muted, #62728a);
+  font-size: 11px;
+  letter-spacing: .06em;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.archive-table tr:last-child td { border-bottom: 0; }
+.archive-name { font-family: var(--lf-font-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace); overflow-wrap: anywhere; }
+.archive-dir { color: var(--lf-accent, #355fca); }
+.archive-path { color: var(--lf-text-muted, #738096); font-size: 12px; overflow-wrap: anywhere; }
+.archive-num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--lf-text-muted, #52627a); }
+.archive-caption { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.archive-notice,
+.archive-error {
+  margin: 0 0 16px;
+  padding: 14px 16px;
+  border-radius: var(--lf-radius-md, 9px);
+  font-size: 13px;
+  line-height: 1.65;
+}
+
+.archive-notice { background: var(--lf-info-soft, #eef3ff); border: 1px solid var(--lf-border, #cfdcf8); color: var(--lf-info, #24479b); }
+.archive-error { background: var(--lf-danger-soft, #fff7f2); border: 1px solid var(--lf-border, #f0c9b8); color: var(--lf-danger, #8f3c12); }
+.archive-error h2 { margin: 0 0 8px; font-size: 15px; color: var(--lf-danger, #8f3c12); }
+.archive-error p { margin: 6px 0; overflow-wrap: anywhere; }
+.archive-hint { color: var(--lf-text-muted, #8a5a3a); }
+.archive-empty { margin: 0; padding: 18px; background: var(--lf-surface, #fff); border: 1px solid var(--lf-border, #e2e5ea); border-radius: var(--lf-radius-md, 10px); color: var(--lf-text-muted, #738096); font-size: 13px; }
+
+@media (max-width: 760px) {
+  .archive-head { padding: 12px 14px; }
+  .archive-body { padding: 12px 14px 28px; }
+  .archive-table { font-size: 12px; }
+  .archive-table th,
+  .archive-table td { padding: 7px 6px; }
+  .archive-name { overflow-wrap: anywhere; }
+}

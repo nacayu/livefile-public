@@ -1,0 +1,36 @@
+/* Native constraint validation becomes visible only after user interaction.
+   Colours come from the shared theme tokens so the error state follows the
+   current theme without a separate dark override. */
+.validation-field:user-invalid:not([type="checkbox"]) {
+  border-color: var(--lf-danger, #b3261e) !important;
+  background-color: var(--lf-danger-soft, #fff7f2) !important;
+}
+
+.validation-field[type="checkbox"]:user-invalid {
+  outline: 2px solid var(--lf-danger, #b3261e);
+  outline-offset: 2px;
+}
+
+.validation-error {
+  display: none;
+  margin: 4px 0 0;
+  color: var(--lf-danger, #a22b22);
+  font-size: .8125rem;
+  line-height: 1.45;
+}
+
+.validation-field:user-invalid + .validation-error {
+  display: block;
+}
+
+.form-validation-announcer:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}

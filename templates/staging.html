@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="{{ preference_theme|default('auto') }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="livefile-base" content="{{ base_path }}">
+  <meta name="livefile-theme" content="{{ preference_theme|default('auto') }}">
+  <title>暂存箱 · 局域网阅读</title>
+  <link rel="icon" href="{{ favicon('portal') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}?v={{ css_version }}">
+  <script src="{{ url_for('static', filename='theme.js') }}"></script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='catalog.css') }}?v={{ css_version }}">
+</head>
+<body data-page="staging">
+  <header class="masthead">
+    <div class="wrap">
+      <div class="masthead-top">
+        <span class="mark" aria-hidden="true">存</span>
+        <span class="eyebrow">DOCUMENT HUB · 暂存箱</span>
+        <span class="masthead-links">
+          <a class="masthead-link" href="{{ url_for('catalog') }}">文档中心</a>
+          <a class="masthead-link" href="{{ url_for('lost_files') }}">丢失文件</a>
+          <a class="masthead-link" href="{{ url_for('ranking_page') }}">排序 review</a>
+          <span data-theme-menu></span>
+        </span>
+      </div>
+      <h1>暂存箱{% if current_type %} · {{ current_type_label }}{% endif %}</h1>
+      <p class="lede">超过设定天数没有打开过的文档会自动移到这里。类型、标签和预览保持不变；恢复后回到原类型并重新开始倒计时。</p>
+      <nav class="type-tabs" aria-label="暂存类型">
+        <a class="type-tab {% if not current_type %}is-active{% endif %}" href="{{ url_for('staging') }}">全部 <b>{{ archived_count }}</b></a>
+        {% for tab in type_tabs %}
+        <a class="type-tab {% if current_type == tab.key %}is-active{% endif %}"
+           href="{{ url_for('staging', type=tab.key, sort=sort) }}">{{ tab.label }} <b>{{ tab.staged }}</b></a>
+        {% endfor %}
+      </nav>
+      <dl class="stats">
+        <div><dt>暂存文档</dt><dd>{{ filtered_count }}</dd></div>
+        <div><dt>{{ '标签' if current_type else '项目' }}</dt><dd>{{ groups|length }}</dd></div>
+        <div><dt>最近暂存</dt><dd data-date="{{ updated or '' }}">{% if updated %}{{ updated[:10] }}{% else %}—{% endif %}</dd></div>
+        <div><dt>文档中心</dt><dd><a class="stat-link" href="{{ url_for('catalog') }}">返回</a></dd></div>
+      </dl>
+      {% if aliases %}
+      <form class="bulk-restore" method="post" action="{{ url_for('restore_all_staged') }}"
+            onsubmit="return confirm('恢复全部 {{ aliases|length }} 篇暂存文档？');">
+        <button class="restore bulk" type="submit">全部恢复（{{ aliases|length }}）</button>
+      </form>
+      {% endif %}
+    </div>
+  </header>
+
+  <div class="toolbar-sticky">
+    <div class="wrap toolbar">
+      <label class="search">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"></circle><path d="M12.6 12.6 17 17"></path></svg>
+        <input id="search" type="search" placeholder="搜索暂存文档的标题、摘要或标签…" aria-label="搜索暂存文档" autocomplete="off">
+      </label>
+      <div class="chips" role="group" aria-label="{{ '按标签筛选' if current_type else '按项目筛选' }}">
+        <button type="button" class="chip is-active" data-project="*">全部</button>
+        {% for project in groups %}<button type="button" class="chip" data-project="{{ project }}">{{ project }}</button>{% endfor %}
+      </div>
+      <div class="sort" role="group" aria-label="排序">
+        <span class="sort-label">排序</span>
+        <a class="sort-link {% if sort == 'time' %}is-active{% endif %}" href="?sort=time">暂存时间</a>
+        <a class="sort-link {% if sort == 'name' %}is-active{% endif %}" href="?sort=name">名称</a>
+        <a class="sort-link sort-review" href="{{ url_for('catalog') }}">文档中心</a>
+      </div>
+      <p class="count" id="result-count" aria-live="polite"></p>
+    </div>
+  </div>
+
+  <main class="wrap">
+    {% for project, categories in groups.items() %}
+    <section class="project" data-project="{{ project }}">
+      <h2 class="project-title">{{ project }}<span class="rule"></span></h2>
+      {% for category, items in categories.items() %}
+      <div class="category">
+        <h3 class="category-title">{{ category }}<span class="n">{{ items|length }}</span></h3>
+        <div class="cards">
+          {% for item in items %}
+          <div class="card-cell">
+            <a class="card" href="{{ url_for('alias_view', alias=item.alias) }}"
+               data-title="{{ item.title|lower }} {{ item.summary|lower }} {{ item.alias|lower }} {{ item.filename|lower }} {% for tag in item.tags %}{{ tag.name|lower }} {% endfor %}"
+               data-document-id="{{ item.document_id }}" data-project="{{ item.group_key or item.project }}"
+               data-category="{{ item.category }}" data-pinned="0" data-staged="1">
+              {% if item.preview %}
+              <img class="thumb" src="{{ item.preview }}" alt="" loading="lazy" width="640" height="400">
+              {% else %}
+              <span class="thumb placeholder">{{ item.filename.rsplit('.', 1)[-1]|upper }}</span>
+              {% endif %}
+              <span class="card-head">
+                <span class="label">{{ item.type_label }} · {{ category }}</span>
+                <span class="card-badges">{% if item.status_label %}<span class="badge status">{{ item.status_label }}</span>{% endif %}<span class="badge">已暂存</span></span>
+              </span>
+              <strong>{{ item.title }}</strong>
+              {% if item.summary and item.summary != item.title %}<span class="summary">{{ item.summary }}</span>{% endif %}
+              {% if item.tags %}<span class="tags">{% for tag in item.tags[:4] %}<span class="tag" data-kind="{{ tag.kind }}">{{ tag.name }}</span>{% endfor %}</span>{% endif %}
+              <span class="meta">
+                <span class="staged-date">暂存于 {{ item.archived_at[:10] }}</span>
+                {% if item.last_opened_at %}<span class="staged-date">最后打开 {{ item.last_opened_at[:10] }}</span>{% endif %}
+                <span>{{ item.filename }}</span>
+              </span>
+            </a>
+            <form class="restore-form" method="post" action="{{ url_for('restore_document', document_id=item.document_id) }}">
+              <button class="restore" type="submit">恢复到文档中心</button>
+            </form>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+      {% endfor %}
+    </section>
+    {% endfor %}
+
+    <p class="empty" id="empty" hidden>暂存箱是空的。没有文档超过倒计时。</p>
+  </main>
+
+  <footer class="wrap"><p>文档中心 · 暂存箱</p></footer>
+  <script src="{{ url_for('static', filename='catalog.js') }}"></script>
+</body>
+</html>

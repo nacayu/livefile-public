@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta name="livefile-base" content="{{ base_path }}">
+  <title>{{ doc.name }} · 目录</title>
+  <link rel="icon" href="{{ favicon('portal') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='directory.css') }}?v={{ css_version }}">
+  <script src="{{ url_for('static', filename='theme.js') }}"></script>
+</head>
+<body data-document-id="{{ doc.id }}">
+  <nav class="directory-nav" aria-label="目录导航">
+    {% if catalog_accessible %}<a href="{{ url_for('catalog', type='file') }}" target="_top">← 文件</a>{% endif %}
+    <a href="{{ url_for('view', document_id=doc.id, name=doc.name) }}" target="_top">阅读页</a>
+    {% if catalog_accessible %}<a href="{{ url_for('catalog') }}" target="_top">文档中心</a>{% endif %}
+  </nav>
+  <header class="directory-head">
+    <div class="directory-bar">
+      <span class="kicker">Directory bundle</span>
+      <span data-theme-menu></span>
+    </div>
+    <div>
+      <h1>{{ doc.name }}</h1>
+      <p>{{ entries|length }} 个文件 · 只读映射，不解压、不复制</p>
+    </div>
+  </header>
+  <details class="directory-upload" id="upload-panel"{% if not can_write %} hidden{% endif %} open>
+    <summary>上传文件</summary>
+    <div class="upload-row">
+      <label class="upload-pick">
+        <input type="file" id="upload-files" multiple>
+        <span>选择文件</span>
+      </label>
+      <input type="text" id="upload-subdir" placeholder="子目录（可选，如 2026-11）" autocomplete="off">
+      <button type="button" id="upload-go">上传</button>
+    </div>
+    <div class="upload-drop" id="upload-drop">也可以把文件拖到这里</div>
+    <p class="upload-status" id="upload-status" role="status" aria-live="polite"></p>
+  </details>
+  {% if entries %}
+  <table class="directory-table">
+    <thead><tr><th>路径</th><th>类型</th><th>大小</th><th>修改时间</th></tr></thead>
+    <tbody>
+      {% for entry in entries %}
+      <tr>
+        <td><a href="{{ url_for('directory_file', document_id=doc.id, relative=entry.path) }}" target="_blank" rel="noopener">{{ entry.path }}</a></td>
+        <td>{{ entry.ext or '—' }}</td>
+        <td>{{ human_size(entry.size) }}</td>
+        <td><span data-date="{{ entry.mtime }}">{{ entry.mtime[:10] }}</span></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="empty">目录为空。</p>
+  {% endif %}
+  <script src="{{ url_for('static', filename='directory.js') }}"></script>
+</body>
+</html>

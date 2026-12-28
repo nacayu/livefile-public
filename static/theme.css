@@ -1,0 +1,516 @@
+/* ============================================================================
+   Livefile shared theme tokens.
+
+   Single palette source for the reader shell (/view) and every rendered
+   document (/render). Consumers use only the --lf-* tokens (or the legacy
+   aliases in :root), never a hard-coded colour.
+
+   Theme ids and order:
+     auto | light | dark | vscode | tokyo | github | green | paper
+
+   Selector contract:
+   - :root keeps the light defaults, so a page without data-theme still works.
+   - Every theme is selected with a bare [data-theme="<id>"] attribute
+     selector, so any element (a menu swatch, a preview card) can carry a
+     theme.
+   - auto is light by default and switches to dark under
+     @media (prefers-color-scheme: dark). auto has no third value.
+
+   Palette sources (upstream values):
+   - light  Catppuccin Latte (mantle/base/crust/surface0/surface1, blue)
+   - dark   Catppuccin Mocha
+   - vscode VS Code Dark Modern
+   - tokyo  Tokyo Night Storm
+   - github GitHub Dark (Primer)
+   - green  the existing Livefile reading-green palette
+   - paper  Solarized Light
+
+   Derived values (precomputed to explicit hex, no runtime colour functions):
+   - accent-soft is the accent colour mixed 14% over the theme surface in
+     sRGB space.
+   - each status-soft is that status colour mixed over the theme surface in
+     sRGB space (12% for light themes, 15% for dark themes).
+   - selection colours come from the source theme, or a 15% accent/surface
+     mix for paper.
+   - hero keeps the existing portal gradient; hero text is >= 4.5:1 on both
+     stops in every theme.
+
+   Accessibility adjustments (hard gate: every required pair >= 4.5:1)
+   Several upstream colours are not WCAG AA for text on their own surfaces.
+   The tokens below use the nearest accessible variant of the source hue,
+   darkened for light themes and lightened for dark themes. All other tokens
+   keep the upstream value verbatim. The contrast test lives in
+   tests/test_portal_and_theme.py; the measured minimum is 4.60:1.
+   - light: text-muted #6c6f85 -> #696b81; accent #1e66f5 -> #1d62ed;
+     success #40a02b -> #2d6f1e; warning #df8e1d -> #895712;
+     danger #d20f39 -> #bd0e33; info #1e66f5 -> #1a58d5.
+   - vscode: accent #0078d4 -> #3293dc; success #6a9955 -> #86ac76;
+     danger #f14c4c -> #f57c7c; info #3794ff -> #54a4ff.
+   - tokyo: danger #f7768e -> #f88096.
+   - github: danger #f85149 -> #f95e56; info #2f81f7 -> #4f95f8.
+   - paper: text #586e75 -> #52676e; text-muted #657b83 -> #5f737b;
+     accent #268bd2 -> #2074b0; info #268bd2 -> #1d699f;
+     success #859900 -> #5d6b00; warning #b58900 -> #7f6000;
+     danger #dc322f -> #bc2b28.
+   ========================================================================== */
+
+:root {
+  /* Light defaults, duplicated by [data-theme="light"] below. */
+  --lf-canvas: #e6e9ef;
+  --lf-surface: #eff1f5;
+  --lf-surface-subtle: #dce0e8;
+  --lf-surface-raised: #eff1f5;
+  --lf-text: #4c4f69;
+  --lf-text-muted: #696b81;
+  --lf-border: #ccd0da;
+  --lf-border-strong: #bcc0cc;
+  --lf-accent: #1d62ed;
+  --lf-accent-strong: #1758d1;
+  --lf-accent-soft: #d2ddf4;
+  --lf-on-accent: #ffffff;
+  --lf-hero-start: #0c1f3a;
+  --lf-hero-end: #0f4a58;
+  --lf-hero-text: #ffffff;
+  --lf-success: #2d6f1e;
+  --lf-success-soft: #d8e1db;
+  --lf-warning: #895712;
+  --lf-warning-soft: #e3dfda;
+  --lf-danger: #bd0e33;
+  --lf-danger-soft: #e9d6de;
+  --lf-info: #1a58d5;
+  --lf-info-soft: #d5dff1;
+  --lf-code-bg: #dce0e8;
+  --lf-code-text: #4c4f69;
+  --lf-selection-bg: #ccd0da;
+  --lf-selection-text: #4c4f69;
+
+  /* Shape and type */
+  --lf-radius-sm: 6px;
+  --lf-radius-md: 8px;
+  --lf-radius-lg: 12px;
+  --lf-font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --lf-font-mono: ui-monospace, SFMono-Regular, 'SF Mono', Consolas, 'Liberation Mono', monospace;
+
+  /* Legacy compatibility aliases. */
+  --paper: var(--lf-canvas);
+  --paper-2: var(--lf-surface);
+  --ink: var(--lf-text);
+  --ink-2: var(--lf-text-muted);
+  --muted: var(--lf-text-muted);
+  --line: var(--lf-border);
+  --line-strong: var(--lf-border-strong);
+  --accent: var(--lf-accent);
+  --accent-2: var(--lf-accent-strong);
+  --red: var(--lf-danger);
+  --blue: var(--lf-info);
+
+  color-scheme: light;
+}
+
+/* ---------- light (Catppuccin Latte) ---------- */
+[data-theme="light"] {
+  /* Surfaces */
+  --lf-canvas: #e6e9ef;
+  --lf-surface: #eff1f5;
+  --lf-surface-subtle: #dce0e8;
+  --lf-surface-raised: #eff1f5;
+
+  /* Text and lines */
+  --lf-text: #4c4f69;
+  --lf-text-muted: #696b81;
+  --lf-border: #ccd0da;
+  --lf-border-strong: #bcc0cc;
+
+  /* Accent */
+  --lf-accent: #1d62ed;
+  --lf-accent-strong: #1758d1;
+  --lf-accent-soft: #d2ddf4;
+  --lf-on-accent: #ffffff;
+
+  /* Portal masthead hero. Hero text keeps >= 4.5:1 on both stops. */
+  --lf-hero-start: #0c1f3a;
+  --lf-hero-end: #0f4a58;
+  --lf-hero-text: #ffffff;
+
+  /* Status */
+  --lf-success: #2d6f1e;
+  --lf-success-soft: #d8e1db;
+  --lf-warning: #895712;
+  --lf-warning-soft: #e3dfda;
+  --lf-danger: #bd0e33;
+  --lf-danger-soft: #e9d6de;
+  --lf-info: #1a58d5;
+  --lf-info-soft: #d5dff1;
+
+  /* Code and selection */
+  --lf-code-bg: #dce0e8;
+  --lf-code-text: #4c4f69;
+  --lf-selection-bg: #ccd0da;
+  --lf-selection-text: #4c4f69;
+  color-scheme: light;
+}
+
+/* ---------- dark (Catppuccin Mocha) ---------- */
+[data-theme="dark"] {
+  /* Surfaces */
+  --lf-canvas: #11111b;
+  --lf-surface: #1e1e2e;
+  --lf-surface-subtle: #181825;
+  --lf-surface-raised: #313244;
+
+  /* Text and lines */
+  --lf-text: #cdd6f4;
+  --lf-text-muted: #a6adc8;
+  --lf-border: #313244;
+  --lf-border-strong: #45475a;
+
+  /* Accent */
+  --lf-accent: #89b4fa;
+  --lf-accent-strong: #b4befe;
+  --lf-accent-soft: #2d334b;
+  --lf-on-accent: #11111b;
+
+  /* Portal masthead hero. Hero text keeps >= 4.5:1 on both stops. */
+  --lf-hero-start: #0a1420;
+  --lf-hero-end: #0c2a33;
+  --lf-hero-text: #eaf2ff;
+
+  /* Status */
+  --lf-success: #a6e3a1;
+  --lf-success-soft: #323c3f;
+  --lf-warning: #f9e2af;
+  --lf-warning-soft: #3f3b41;
+  --lf-danger: #f38ba8;
+  --lf-danger-soft: #3e2e40;
+  --lf-info: #89b4fa;
+  --lf-info-soft: #2e344d;
+
+  /* Code and selection */
+  --lf-code-bg: #181825;
+  --lf-code-text: #cdd6f4;
+  --lf-selection-bg: #45475a;
+  --lf-selection-text: #cdd6f4;
+  color-scheme: dark;
+}
+
+/* ---------- vscode (VS Code Dark Modern) ---------- */
+[data-theme="vscode"] {
+  /* Surfaces */
+  --lf-canvas: #1e1e1e;
+  --lf-surface: #252526;
+  --lf-surface-subtle: #2c2c2c;
+  --lf-surface-raised: #2d2d2d;
+
+  /* Text and lines */
+  --lf-text: #d4d4d4;
+  --lf-text-muted: #9d9d9d;
+  --lf-border: #3c3c3c;
+  --lf-border-strong: #4d4d4d;
+
+  /* Accent */
+  --lf-accent: #3293dc;
+  --lf-accent-strong: #6cb6ff;
+  --lf-accent-soft: #27343f;
+  --lf-on-accent: #1e1e1e;
+
+  /* Portal masthead hero. Hero text keeps >= 4.5:1 on both stops. */
+  --lf-hero-start: #101820;
+  --lf-hero-end: #0b3550;
+  --lf-hero-text: #ffffff;
+
+  /* Status */
+  --lf-success: #86ac76;
+  --lf-success-soft: #343932;
+  --lf-warning: #cca700;
+  --lf-warning-soft: #3e3820;
+  --lf-danger: #f57c7c;
+  --lf-danger-soft: #443233;
+  --lf-info: #54a4ff;
+  --lf-info-soft: #2c3847;
+
+  /* Code and selection */
+  --lf-code-bg: #1e1e1e;
+  --lf-code-text: #d4d4d4;
+  --lf-selection-bg: #264f78;
+  --lf-selection-text: #ffffff;
+  color-scheme: dark;
+}
+
+/* ---------- tokyo (Tokyo Night Storm) ---------- */
+[data-theme="tokyo"] {
+  /* Surfaces */
+  --lf-canvas: #1f2335;
+  --lf-surface: #24283b;
+  --lf-surface-subtle: #1f2335;
+  --lf-surface-raised: #292e42;
+
+  /* Text and lines */
+  --lf-text: #c0caf5;
+  --lf-text-muted: #a9b1d6;
+  --lf-border: #3b4261;
+  --lf-border-strong: #414868;
+
+  /* Accent */
+  --lf-accent: #7aa2f7;
+  --lf-accent-strong: #89ddff;
+  --lf-accent-soft: #303955;
+  --lf-on-accent: #1f2335;
+
+  /* Portal masthead hero. Hero text keeps >= 4.5:1 on both stops. */
+  --lf-hero-start: #151726;
+  --lf-hero-end: #2a2140;
+  --lf-hero-text: #e6e9ff;
+
+  /* Status */
+  --lf-success: #9ece6a;
+  --lf-success-soft: #364142;
+  --lf-warning: #e0af68;
+  --lf-warning-soft: #403c42;
+  --lf-danger: #f88096;
+  --lf-danger-soft: #443549;
+  --lf-info: #7dcfff;
+  --lf-info-soft: #314158;
+
+  /* Code and selection */
+  --lf-code-bg: #1f2335;
+  --lf-code-text: #c0caf5;
+  --lf-selection-bg: #343a52;
+  --lf-selection-text: #c0caf5;
+  color-scheme: dark;
+}
+
+/* ---------- github (GitHub Dark (Primer)) ---------- */
+[data-theme="github"] {
+  /* Surfaces */
+  --lf-canvas: #0d1117;
+  --lf-surface: #161b22;
+  --lf-surface-subtle: #010409;
+  --lf-surface-raised: #21262d;
+
+  /* Text and lines */
+  --lf-text: #e6edf3;
+  --lf-text-muted: #8b949e;
+  --lf-border: #30363d;
+  --lf-border-strong: #484f58;
+
+  /* Accent */
+  --lf-accent: #2f81f7;
+  --lf-accent-strong: #58a6ff;
+  --lf-accent-soft: #1a2940;
+  --lf-on-accent: #0d1117;
+
+  /* Portal masthead hero. Hero text keeps >= 4.5:1 on both stops. */
+  --lf-hero-start: #0d1117;
+  --lf-hero-end: #0b2b4d;
+  --lf-hero-text: #ffffff;
+
+  /* Status */
+  --lf-success: #3fb950;
+  --lf-success-soft: #1c3329;
+  --lf-warning: #d29922;
+  --lf-warning-soft: #322e22;
+  --lf-danger: #f95e56;
+  --lf-danger-soft: #38252a;
+  --lf-info: #4f95f8;
+  --lf-info-soft: #1f2d42;
+
+  /* Code and selection */
+  --lf-code-bg: #0d1117;
+  --lf-code-text: #e6edf3;
+  --lf-selection-bg: #264f78;
+  --lf-selection-text: #e6edf3;
+  color-scheme: dark;
+}
+
+/* ---------- green (Livefile reading green) ---------- */
+[data-theme="green"] {
+  /* Surfaces */
+  --lf-canvas: #eef4ec;
+  --lf-surface: #f8fbf5;
+  --lf-surface-subtle: #e4eee0;
+  --lf-surface-raised: #f8fbf5;
+
+  /* Text and lines */
+  --lf-text: #24332a;
+  --lf-text-muted: #5f6f62;
+  --lf-border: #ccd8c9;
+  --lf-border-strong: #aebfa9;
+
+  /* Accent */
+  --lf-accent: #2f6b4f;
+  --lf-accent-strong: #245640;
+  --lf-accent-soft: #dce7de;
+  --lf-on-accent: #ffffff;
+
+  /* Portal masthead hero. Hero text keeps >= 4.5:1 on both stops. */
+  --lf-hero-start: #14352a;
+  --lf-hero-end: #1d4a3c;
+  --lf-hero-text: #f2fbf4;
+
+  /* Status */
+  --lf-success: #2f6b4f;
+  --lf-success-soft: #e0eae1;
+  --lf-warning: #806018;
+  --lf-warning-soft: #eae8da;
+  --lf-danger: #a83a30;
+  --lf-danger-soft: #eee4dd;
+  --lf-info: #325e8a;
+  --lf-info-soft: #e0e8e8;
+
+  /* Code and selection */
+  --lf-code-bg: #e4ede1;
+  --lf-code-text: #24332a;
+  --lf-selection-bg: #cfe0c8;
+  --lf-selection-text: #1e3327;
+  color-scheme: light;
+}
+
+/* ---------- paper (Solarized Light) ---------- */
+[data-theme="paper"] {
+  /* Surfaces */
+  --lf-canvas: #eee8d5;
+  --lf-surface: #fdf6e3;
+  --lf-surface-subtle: #e9e2cf;
+  --lf-surface-raised: #fdf6e3;
+
+  /* Text and lines */
+  --lf-text: #52676e;
+  --lf-text-muted: #5f737b;
+  --lf-border: #ddd6c1;
+  --lf-border-strong: #93a1a1;
+
+  /* Accent */
+  --lf-accent: #2074b0;
+  --lf-accent-strong: #155a86;
+  --lf-accent-soft: #dee4dc;
+  --lf-on-accent: #ffffff;
+
+  /* Portal masthead hero. Hero text keeps >= 4.5:1 on both stops. */
+  --lf-hero-start: #2e2a22;
+  --lf-hero-end: #3c3629;
+  --lf-hero-text: #fbf7ec;
+
+  /* Status */
+  --lf-success: #5d6b00;
+  --lf-success-soft: #eae5c8;
+  --lf-warning: #7f6000;
+  --lf-warning-soft: #eee4c8;
+  --lf-danger: #bc2b28;
+  --lf-danger-soft: #f5decd;
+  --lf-info: #1d699f;
+  --lf-info-soft: #e2e5db;
+
+  /* Code and selection */
+  --lf-code-bg: #eee8d5;
+  --lf-code-text: #52676e;
+  --lf-selection-bg: #e4ddc8;
+  --lf-selection-text: #4f636a;
+  color-scheme: light;
+}
+
+/* ---------- auto: light by default ---------- */
+[data-theme="auto"] {
+  /* Surfaces */
+  --lf-canvas: #e6e9ef;
+  --lf-surface: #eff1f5;
+  --lf-surface-subtle: #dce0e8;
+  --lf-surface-raised: #eff1f5;
+
+  /* Text and lines */
+  --lf-text: #4c4f69;
+  --lf-text-muted: #696b81;
+  --lf-border: #ccd0da;
+  --lf-border-strong: #bcc0cc;
+
+  /* Accent */
+  --lf-accent: #1d62ed;
+  --lf-accent-strong: #1758d1;
+  --lf-accent-soft: #d2ddf4;
+  --lf-on-accent: #ffffff;
+
+  /* Portal masthead hero. Hero text keeps >= 4.5:1 on both stops. */
+  --lf-hero-start: #0c1f3a;
+  --lf-hero-end: #0f4a58;
+  --lf-hero-text: #ffffff;
+
+  /* Status */
+  --lf-success: #2d6f1e;
+  --lf-success-soft: #d8e1db;
+  --lf-warning: #895712;
+  --lf-warning-soft: #e3dfda;
+  --lf-danger: #bd0e33;
+  --lf-danger-soft: #e9d6de;
+  --lf-info: #1a58d5;
+  --lf-info-soft: #d5dff1;
+
+  /* Code and selection */
+  --lf-code-bg: #dce0e8;
+  --lf-code-text: #4c4f69;
+  --lf-selection-bg: #ccd0da;
+  --lf-selection-text: #4c4f69;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  /* auto resolves to dark when the operating system asks for it. */
+  [data-theme="auto"] {
+    /* Surfaces */
+    --lf-canvas: #11111b;
+    --lf-surface: #1e1e2e;
+    --lf-surface-subtle: #181825;
+    --lf-surface-raised: #313244;
+
+    /* Text and lines */
+    --lf-text: #cdd6f4;
+    --lf-text-muted: #a6adc8;
+    --lf-border: #313244;
+    --lf-border-strong: #45475a;
+
+    /* Accent */
+    --lf-accent: #89b4fa;
+    --lf-accent-strong: #b4befe;
+    --lf-accent-soft: #2d334b;
+    --lf-on-accent: #11111b;
+
+    /* Portal masthead hero. Hero text keeps >= 4.5:1 on both stops. */
+    --lf-hero-start: #0a1420;
+    --lf-hero-end: #0c2a33;
+    --lf-hero-text: #eaf2ff;
+
+    /* Status */
+    --lf-success: #a6e3a1;
+    --lf-success-soft: #323c3f;
+    --lf-warning: #f9e2af;
+    --lf-warning-soft: #3f3b41;
+    --lf-danger: #f38ba8;
+    --lf-danger-soft: #3e2e40;
+    --lf-info: #89b4fa;
+    --lf-info-soft: #2e344d;
+
+    /* Code and selection */
+    --lf-code-bg: #181825;
+    --lf-code-text: #cdd6f4;
+    --lf-selection-bg: #45475a;
+    --lf-selection-text: #cdd6f4;
+    color-scheme: dark;
+  }
+}
+
+/* The theme picker replaces the old binary toggle. Native <select> keeps
+   keyboard and screen-reader support; these rules only match the page chrome. */
+[data-theme-menu] select,
+select[data-theme-menu] {
+  font: inherit;
+  color: var(--lf-text);
+  background: var(--lf-surface);
+  border: 1px solid var(--lf-border-strong);
+  border-radius: var(--lf-radius-sm);
+  padding: 4px 8px;
+  cursor: pointer;
+}
+
+[data-theme-menu] select:focus-visible,
+select[data-theme-menu]:focus-visible {
+  outline: 2px solid var(--lf-accent);
+  outline-offset: 2px;
+}

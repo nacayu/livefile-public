@@ -1,0 +1,125 @@
+/* Directory bundle page. Colours and surfaces come from theme.css tokens; this
+   file defines no palette and no per-theme override. */
+:root {
+  font-family: var(--lf-font-sans, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans SC', sans-serif);
+  color: var(--lf-text, #1f2937);
+  background: var(--lf-canvas, #f7f8fa);
+}
+* { box-sizing: border-box; }
+body { margin: 0; padding: 22px; background: var(--lf-canvas, #f7f8fa); color: var(--lf-text, #1f2937); }
+.directory-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  max-width: 1100px;
+  margin: 0 auto 12px;
+  font-size: 13px;
+}
+.directory-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 7px 12px;
+  border: 1px solid var(--lf-border, #e4e8f0);
+  border-radius: var(--lf-radius-sm, 8px);
+  background: var(--lf-surface, #fff);
+  color: var(--lf-accent, #315fbe);
+  text-decoration: none;
+}
+.directory-nav a:hover { text-decoration: underline; }
+.directory-head {
+  max-width: 1100px;
+  margin: 0 auto 16px;
+  padding: 18px 20px;
+  background: var(--lf-surface, #fff);
+  border: 1px solid var(--lf-border, #e4e8f0);
+  border-radius: var(--lf-radius-lg, 12px);
+}
+.directory-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; margin-bottom: 2px; }
+[data-theme-menu] { display: inline-flex; align-items: center; }
+.kicker { color: var(--lf-text-muted, #71819a); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; }
+.directory-head h1 { margin: 6px 0 4px; font-size: 24px; color: var(--lf-text, #1f2937); }
+.directory-head p { margin: 0; color: var(--lf-text-muted, #71819a); font-size: 13px; }
+.directory-table {
+  width: 100%;
+  max-width: 1100px;
+  margin: 0 auto;
+  border-collapse: collapse;
+  background: var(--lf-surface, #fff);
+  border: 1px solid var(--lf-border, #e4e8f0);
+  border-radius: var(--lf-radius-lg, 12px);
+  overflow: hidden;
+}
+.directory-table th, .directory-table td { padding: 10px 12px; border-bottom: 1px solid var(--lf-border, #edf0f4); text-align: left; font-size: 13px; }
+.directory-table th { background: var(--lf-surface-subtle, #f5f7fa); color: var(--lf-text-muted, #52627a); font-weight: 600; }
+.directory-table tr:last-child td { border-bottom: 0; }
+.directory-table a { color: var(--lf-accent, #315fbe); text-decoration: none; overflow-wrap: anywhere; }
+.directory-table a:hover { text-decoration: underline; }
+.empty { max-width: 1100px; margin: 0 auto; padding: 20px; background: var(--lf-surface, #fff); border: 1px solid var(--lf-border, #e4e8f0); border-radius: var(--lf-radius-lg, 12px); color: var(--lf-text-muted, #8792a3); }
+@media (max-width: 700px) {
+  body { padding: 10px; }
+  .directory-head { padding: 14px; }
+  .directory-table th:nth-child(4), .directory-table td:nth-child(4) { display: none; }
+}
+
+/* Upload panel (directory bundles): a native <details> so it can fold away,
+   with the same ids and behaviour the upload script expects. */
+.directory-upload {
+  max-width: 1100px;
+  margin: 0 auto 16px;
+  padding: 14px 16px;
+  background: var(--lf-surface, #fff);
+  border: 1px solid var(--lf-border, #e4e8f0);
+  border-radius: var(--lf-radius-lg, 12px);
+}
+.directory-upload > summary {
+  min-height: 40px;
+  padding: 8px 0;
+  cursor: pointer;
+  color: var(--lf-text, #1f2937);
+  font-size: 13px;
+  font-weight: 600;
+}
+.directory-upload[open] > summary { margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid var(--lf-border, #edf0f4); }
+.upload-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.upload-pick {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 7px 12px;
+  border: 1px solid var(--lf-border, #cfd8e6);
+  border-radius: var(--lf-radius-sm, 8px);
+  background: var(--lf-surface-subtle, #f5f7fa);
+  color: var(--lf-accent, #315fbe);
+  font-size: 13px;
+  cursor: pointer;
+}
+.upload-pick input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.upload-pick:focus-within { outline: 2px solid var(--lf-accent, #7aa2f0); outline-offset: 2px; }
+#upload-subdir {
+  flex: 1 1 220px;
+  min-width: 180px;
+  min-height: 40px;
+  padding: 7px 10px;
+  border: 1px solid var(--lf-border, #cfd8e6);
+  border-radius: var(--lf-radius-sm, 8px);
+  font: inherit;
+  font-size: 13px;
+  background: var(--lf-surface, #fff);
+  color: var(--lf-text, #1c2433);
+}
+#upload-go { min-height: 40px; padding: 7px 16px; border: 0; border-radius: var(--lf-radius-sm, 8px); background: var(--lf-accent, #315fbe); color: #fff; font: inherit; font-size: 13px; cursor: pointer; }
+#upload-go:disabled { background: var(--lf-text-muted, #93a7cc); cursor: progress; }
+.upload-drop { margin-top: 10px; padding: 14px; border: 1px dashed var(--lf-border-strong, #c3cee0); border-radius: var(--lf-radius-md, 10px); color: var(--lf-text-muted, #71819a); font-size: 13px; text-align: center; }
+.upload-drop.is-over { border-color: var(--lf-accent, #315fbe); background: var(--lf-accent-soft, #eef4ff); color: var(--lf-accent, #315fbe); }
+.upload-status { margin: 8px 0 0; min-height: 18px; font-size: 13px; color: var(--lf-text-muted, #52627a); }
+.upload-status.is-ok { color: var(--lf-success, #1c7a4a); }
+.upload-status.is-warn { color: var(--lf-warning, #9a6400); }
+.upload-status.is-error { color: var(--lf-danger, #b3261e); }
+@media (max-width: 700px) {
+  .upload-row { flex-direction: column; align-items: stretch; }
+  #upload-subdir { flex: 1 1 auto; }
+  #upload-go { width: 100%; }
+}

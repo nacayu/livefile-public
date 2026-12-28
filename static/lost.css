@@ -1,0 +1,25 @@
+/* Lost-file inventory. Uses the masthead/toolbar tokens from catalog.css. */
+body[data-page="lost"] .lost-hint { margin: 10px 0 0; color: var(--lf-text-muted, #62728a); font-size: 13px; }
+body[data-page="lost"] .lost-hint code { background: var(--lf-surface-subtle, #f3f6fc); border-radius: 4px; padding: 1px 5px; }
+body[data-page="lost"] .lost-toolbar { gap: 10px; }
+body[data-page="lost"] .lost-copy { min-height: 40px; border: 1px solid var(--lf-border, #e4e8f0); border-radius: var(--lf-radius-sm, 6px); background: var(--lf-surface, #fff); color: var(--lf-text, #2c3e57); padding: 7px 12px; cursor: pointer; }
+body[data-page="lost"] .lost-copy:hover { border-color: var(--lf-accent, #315cc5); color: var(--lf-accent-strong, #24479b); }
+body[data-page="lost"] .lost-main { padding: 16px 0 80px; }
+body[data-page="lost"] .lost-table-wrap { overflow-x: auto; border: 1px solid var(--lf-border, #e4e8f0); border-radius: var(--lf-radius-lg, 12px); background: var(--lf-surface, #fff); }
+body[data-page="lost"] .lost-table { width: 100%; border-collapse: collapse; min-width: 960px; }
+body[data-page="lost"] .lost-table th { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--lf-border, #e4e8f0); color: var(--lf-text-muted, #62728a); font-size: 12px; letter-spacing: .04em; }
+body[data-page="lost"] .lost-table td { padding: 12px 14px; border-bottom: 1px solid var(--lf-border-soft, #eff1f5); vertical-align: top; font-size: 13px; }
+body[data-page="lost"] .lost-table tr:last-child td { border-bottom: 0; }
+body[data-page="lost"] .lost-table strong { display: block; color: var(--lf-text, #1f2937); }
+body[data-page="lost"] .lost-name, body[data-page="lost"] .lost-alias, body[data-page="lost"] .lost-days, body[data-page="lost"] .lost-wait { display: block; margin-top: 3px; color: var(--lf-text-muted, #62728a); font-size: 12px; }
+body[data-page="lost"] .lost-path { display: block; max-width: 520px; overflow-wrap: anywhere; color: var(--lf-text, #2c3e57); font-size: 12px; line-height: 1.5; }
+body[data-page="lost"] .lost-copy-row { margin-top: 6px; min-height: 32px; padding: 4px 9px; }
+body[data-page="lost"] .lost-state { display: inline-block; border-radius: 999px; padding: 3px 8px; font-size: 12px; white-space: nowrap; }
+body[data-page="lost"] .lost-state.is-staged { background: var(--lf-warning-soft, #fff3d6); color: var(--lf-warning-strong, #8a5606); }
+body[data-page="lost"] .lost-state.is-missing { background: var(--lf-danger-soft, #ffe8e8); color: var(--lf-danger-strong, #9b1c1c); }
+body[data-page="lost"] .lost-restore { min-height: 36px; border: 1px solid var(--lf-accent, #315cc5); border-radius: var(--lf-radius-sm, 6px); background: var(--lf-accent, #315cc5); color: #fff; padding: 5px 12px; cursor: pointer; }
+body[data-page="lost"] .lost-restore:hover { background: var(--lf-accent-strong, #24479b); }
+@media (max-width: 720px) {
+  body[data-page="lost"] .lost-table { min-width: 760px; }
+  body[data-page="lost"] .lost-toolbar { flex-wrap: wrap; }
+}

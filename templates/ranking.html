@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="{{ preference_theme|default('auto') }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="livefile-base" content="{{ base_path }}">
+  <meta name="livefile-theme" content="{{ preference_theme|default('auto') }}">
+  <title>Tag 排序 review · 局域网阅读</title>
+  <link rel="icon" href="{{ favicon('portal') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}?v={{ css_version }}">
+  <script src="{{ url_for('static', filename='theme.js') }}"></script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='catalog.css') }}?v={{ css_version }}">
+</head>
+<body>
+  <header class="masthead">
+    <div class="wrap">
+      <div class="masthead-top">
+        <span class="mark" aria-hidden="true">序</span>
+        <span class="eyebrow">DOCUMENT HUB · TAG RANKING</span>
+        <span class="masthead-links">
+          <a class="masthead-link" href="{{ url_for('catalog') }}">文档中心</a>
+          <a class="masthead-link" href="{{ url_for('staging') }}">暂存箱</a>
+          <a class="masthead-link" href="{{ url_for('lost_files') }}">丢失文件</a>
+          <span data-theme-menu></span>
+        </span>
+      </div>
+      <h1>Tag 排序 review</h1>
+      <p class="lede">目录默认按加权热度排序：评论、打开次数和最近活跃度。这里把每个 tag 的分项列出来，方便你核对顺序，再决定是否加 boost 或 pin。</p>
+      <dl class="stats">
+        <div><dt>项目</dt><dd>{{ projects|length }}</dd></div>
+        <div><dt>主题/类型</dt><dd>{{ topics|length }}</dd></div>
+        <div><dt>活跃文档</dt><dd>{{ counts.active }}</dd></div>
+        <div><dt>暂存</dt><dd>{{ counts.staged }}</dd></div>
+        <div><dt>文档中心</dt><dd><a class="stat-link" href="{{ url_for('catalog') }}">返回</a></dd></div>
+      </dl>
+    </div>
+  </header>
+
+  <div class="toolbar-sticky">
+    <div class="wrap toolbar">
+      <div class="sort" role="group" aria-label="排序">
+        <span class="sort-label">预览顺序</span>
+        <a class="sort-link {% if sort == 'score' %}is-active{% endif %}" href="?sort=score">热度</a>
+        <a class="sort-link {% if sort == 'time' %}is-active{% endif %}" href="?sort=time">时间</a>
+        <a class="sort-link {% if sort == 'name' %}is-active{% endif %}" href="?sort=name">名称</a>
+        <a class="sort-link sort-review" href="{{ url_for('catalog') }}">文档中心</a>
+      </div>
+      <p class="count">评分公式：评论 × {{ weights.comments }} + 打开 × {{ weights.opens }} + 最近活跃 × {{ weights.recency }}（{{ weights.recency_days }} 天线性衰减）+ 手动 boost</p>
+    </div>
+  </div>
+
+  <main class="wrap">
+    <section class="rank-section">
+      <h2 class="project-title">当前权重</h2>
+      <div class="rank-weights">
+        <code>comments = {{ weights.comments }}</code>
+        <code>opens = {{ weights.opens }}</code>
+        <code>recency = {{ weights.recency }}</code>
+        <code>recency_days = {{ weights.recency_days }}</code>
+      </div>
+      <p class="rank-note">权重文件：<code>{{ weights_path }}</code>（不存在时使用默认值）。改完文件刷新本页即可。</p>
+      <p class="rank-note">Tag 排名统计全部文档（含暂存）；暂存只影响文档中心可见性，不会改变 tag 或分类顺序。</p>
+    </section>
+
+    <section class="rank-section">
+      <h2 class="project-title">项目</h2>
+      <div class="rank-scroll">
+        <table class="rank-table">
+          <thead>
+            <tr><th>#</th><th>项目</th><th>文档</th><th>活跃/暂存</th><th>评论</th><th>打开</th><th>最近活跃</th><th>分数</th><th>Boost</th><th>Pin</th><th>Key</th></tr>
+          </thead>
+          <tbody>
+            {% for stat in projects %}
+            <tr>
+              <td>{{ loop.index }}</td>
+              <td><a href="{{ url_for('ranking_tag', tag_key=stat.key) }}">{{ stat.name }}</a></td>
+              <td>{{ stat.documents }}</td>
+              <td>{{ stat.active }}/{{ stat.staged }}</td>
+              <td>{{ stat.comments }}</td>
+              <td>{{ stat.opens }}</td>
+              <td>{% if stat.last_activity %}{{ stat.last_activity[:10] }}{% else %}—{% endif %}</td>
+              <td class="rank-score">{{ '%.1f'|format(stat.score) }}</td>
+              <td>{% if stat.boost %}{{ '%+.1f'|format(stat.boost) }}{% else %}—{% endif %}</td>
+              <td>{% if stat.pinned %}<span class="rank-pin">是</span>{% else %}—{% endif %}</td>
+              <td><code>{{ stat.key }}</code></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="rank-section">
+      <h2 class="project-title">主题 / 类型标签</h2>
+      <div class="rank-scroll">
+        <table class="rank-table">
+          <thead>
+            <tr><th>#</th><th>标签</th><th>维度</th><th>目录位置</th><th>文档</th><th>活跃/暂存</th><th>评论</th><th>打开</th><th>最近活跃</th><th>分数</th><th>Boost</th><th>Pin</th><th>Key</th></tr>
+          </thead>
+          <tbody>
+            {% for stat in topics %}
+            <tr>
+              <td>{{ loop.index }}</td>
+              <td><a href="{{ url_for('ranking_tag', tag_key=stat.key) }}">{{ stat.name }}</a></td>
+              <td>{{ stat.kind }}</td>
+              <td>{% if stat.catalog_use == 'category' %}分类{% else %}—{% endif %}</td>
+              <td>{{ stat.documents }}</td>
+              <td>{{ stat.active }}/{{ stat.staged }}</td>
+              <td>{{ stat.comments }}</td>
+              <td>{{ stat.opens }}</td>
+              <td>{% if stat.last_activity %}{{ stat.last_activity[:10] }}{% else %}—{% endif %}</td>
+              <td class="rank-score">{{ '%.1f'|format(stat.score) }}</td>
+              <td>{% if stat.boost %}{{ '%+.1f'|format(stat.boost) }}{% else %}—{% endif %}</td>
+              <td>{% if stat.pinned %}<span class="rank-pin">是</span>{% else %}—{% endif %}</td>
+              <td><code>{{ stat.key }}</code></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="rank-section">
+      <h2 class="project-title">手动调整</h2>
+      <p class="rank-note">项目行的 boost/pin 会影响项目分组和顶部 chips；主题/类型行只有标记为「分类」时才会影响目录里的同名分类，否则只在本页排序。</p>
+      <p class="rank-note">用 key 调整，下一次打开文档中心立即生效：</p>
+      <pre class="rank-code">lf ranking boost lsm 20      # 给 LSM 加 20 分
+lf ranking pin lsm           # 固定到最前
+lf ranking unpin lsm
+lf ranking reset lsm         # 清除 boost 和 pin
+lf ranking weights           # 打印权重文件路径和当前值</pre>
+      <p class="rank-note">排序参数只影响展示顺序，不改变文档、标签、评论或归档状态。只统计文档中心中的活跃文档。</p>
+    </section>
+  </main>
+
+  <footer class="wrap"><p>文档中心 · Tag 排序 review</p></footer>
+</body>
+</html>

@@ -1,0 +1,23 @@
+'use strict';
+const assert = require('assert');
+const anchor = require('../static/anchors.js');
+assert.deepStrictEqual(anchor.findAnchor('中文 before 重复 after 末', {exact: '重复', prefix: 'before ', suffix: ' after'}), {status: 'ok', start: 10, end: 12});
+assert.strictEqual(anchor.findAnchor('重叠 重叠', {exact: '重叠', prefix: '', suffix: ''}).status, 'ambiguous');
+assert.strictEqual(anchor.findAnchor('foo X bar foo X baz', {exact: 'X', prefix: 'foo ', suffix: ' bar'}).start, 4);
+assert.strictEqual(anchor.findAnchor('这里没有', {exact: '选区', prefix: '', suffix: ''}).status, 'missing');
+assert.strictEqual(anchor.findAnchor('foo X bar foo X bar', {exact: 'X', prefix: 'foo ', suffix: ' bar'}).status, 'ambiguous');
+assert.strictEqual(anchor.findAnchor('a😀b', {exact: '😀', prefix: '', suffix: ''}).end, 3);
+// A stale comment must not jump to a different occurrence of the same text.
+assert.strictEqual(anchor.findAnchor('新的位置：目标文本。', {exact: '目标文本', prefix: '旧的上文', suffix: '旧的下文'}, true).status, 'unverified');
+assert.strictEqual(anchor.findAnchor('目标文本', {exact: '目标文本', prefix: '', suffix: ''}, true).status, 'unverified');
+assert.deepStrictEqual(anchor.findAnchor('前文目标文本后文', {exact: '目标文本', prefix: '前文', suffix: '后文'}, true), {status: 'ok', start: 2, end: 6});
+assert.strictEqual(anchor.findAnchor('前文目标文本后文 前文目标文本后文', {exact: '目标文本', prefix: '前文', suffix: '后文'}, true).status, 'ambiguous');
+assert.deepStrictEqual(anchor.findAnchor('目标文本', {exact: '目标文本', prefix: '', suffix: ''}, false), {status: 'ok', start: 0, end: 4});
+assert.strictEqual(typeof anchor.classifyLink, 'function');
+assert.deepStrictEqual(anchor.classifyLink('https://example.com/report?a=1#part'), {kind: 'external', url: 'https://example.com/report?a=1#part'});
+assert.deepStrictEqual(anchor.classifyLink('http://example.com/'), {kind: 'external', url: 'http://example.com/'});
+assert.strictEqual(anchor.classifyLink('../other.md').kind, 'relative');
+assert.strictEqual(anchor.classifyLink('#section').kind, 'fragment');
+assert.strictEqual(anchor.classifyLink('javascript:alert(1)').kind, 'blocked');
+assert.strictEqual(anchor.classifyLink('https://user:secret@example.com').kind, 'blocked');
+console.log('anchor selection tests passed');

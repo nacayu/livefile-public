@@ -1,0 +1,8 @@
+beautifulsoup4==4.14.3
+Flask==3.1.2
+latex2mathml==3.77.0
+Markdown==3.7
+Pygments==2.19.2
+pymdown-extensions==10.15
+PyYAML==6.0.4
+tinycss2==1.2.1

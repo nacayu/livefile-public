@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <title>Livefile 注册</title>
+  <link rel="icon" href="{{ favicon('portal') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}?v={{ css_version|default(0) }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='form-validation.css') }}">
+  <script src="{{ url_for('static', filename='theme.js') }}"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+      padding: 56px 16px 24px;
+      font-family: var(--lf-font-sans, -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans CJK SC", sans-serif);
+      background: var(--lf-canvas, #f6f7f9); color: var(--lf-text, #1f2328);
+      -webkit-font-smoothing: antialiased;
+    }
+    .login-shell { position: relative; width: min(380px, 100%); }
+    .login-theme { position: absolute; inset: -44px 0 auto auto; display: flex; align-items: center; }
+    form {
+      width: 100%; padding: 24px;
+      background: var(--lf-surface, #ffffff); color: var(--lf-text, #1f2328);
+      border: 1px solid var(--lf-border, #d0d7de); border-radius: var(--lf-radius-md, 10px);
+    }
+    .login-brand { display: flex; align-items: center; gap: 10px; margin: 0 0 18px; }
+    .login-mark {
+      display: grid; place-items: center; width: 28px; height: 28px;
+      border-radius: var(--lf-radius-sm, 6px); font-size: 13px; font-weight: 700;
+      color: var(--lf-accent-strong, #0550ae); background: var(--lf-accent-soft, #dbeafe);
+    }
+    h1 { margin: 0; font-size: 18px; line-height: 1.3; letter-spacing: -.01em; }
+    label.field { display: block; margin-bottom: 14px; font-size: 13px; color: var(--lf-text-muted, #57606a); }
+    input[type=text], input[type=password] {
+      width: 100%; margin-top: 6px; min-height: 42px; padding: 9px 11px;
+      font: inherit; font-size: 14px; color: var(--lf-text, #1f2328);
+      background: var(--lf-surface, #ffffff);
+      border: 1px solid var(--lf-border, #d0d7de); border-radius: var(--lf-radius-sm, 6px);
+    }
+    input[type=text]:focus-visible, input[type=password]:focus-visible {
+      outline: 2px solid var(--lf-accent, #0969da); outline-offset: 1px;
+      border-color: var(--lf-accent, #0969da);
+    }
+    .remember {
+      display: flex; align-items: center; gap: 8px; min-height: 40px;
+      margin-bottom: 6px; font-size: 13px; color: var(--lf-text, #1f2328);
+    }
+    button[type=submit] {
+      width: 100%; min-height: 44px; padding: 10px 14px;
+      font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+      color: var(--lf-on-accent, #ffffff); background: var(--lf-accent, #0969da);
+      border: 1px solid var(--lf-accent, #0969da); border-radius: var(--lf-radius-sm, 6px);
+    }
+    button[type=submit]:hover { background: var(--lf-accent-strong, #0550ae); border-color: var(--lf-accent-strong, #0550ae); }
+    .error {
+      margin: 0 0 14px; padding: 8px 10px; font-size: 13px;
+      color: var(--lf-danger, #cf222e); background: var(--lf-danger-soft, #ffebe9);
+      border: 1px solid var(--lf-danger, #cf222e); border-radius: var(--lf-radius-sm, 6px);
+    }
+    .login-hint { margin: 14px 0 0; font-size: 12px; line-height: 1.6; color: var(--lf-text-muted, #57606a); }
+  </style>
+</head>
+<body>
+  <main class="login-shell">
+    <div class="login-theme"><span data-theme-menu></span></div>
+    <form method="post" action="{{ url_for('register') }}">
+      <div class="login-brand">
+        <span class="login-mark" aria-hidden="true">文</span>
+        <h1>注册 Livefile 账号</h1>
+      </div>
+      <input type="hidden" name="next" value="{{ next }}">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+      <label class="field">用户名
+        <input class="validation-field" name="user" type="text" autocomplete="username" autofocus required
+               data-error="login-user-error" aria-invalid="false">
+        <span class="validation-error" id="login-user-error">请输入用户名。</span>
+      </label>
+      <label class="field">密码
+        <input class="validation-field" name="password" type="password" autocomplete="new-password" required
+               data-error="login-password-error" aria-invalid="false">
+        <span class="validation-error" id="login-password-error">请输入密码。</span>
+      </label>
+      <label class="field">再输一次密码
+        <input class="validation-field" name="confirm" type="password" autocomplete="new-password" required
+               data-error="register-confirm-error" aria-invalid="false">
+        <span class="validation-error" id="register-confirm-error">请再次输入密码。</span>
+      </label>
+      {% if registration_enabled %}<button type="submit">注册</button>{% else %}<button type="submit" disabled>已关闭自助注册</button>{% endif %}
+      <p class="login-hint">注册的是普通账号：能看文档、写批注。管理员账号由站主用命令行创建。已有账号？<a href="{{ url_for('login') }}">去登录</a>。</p>
+    </form>
+  </main>
+  <script src="{{ url_for('static', filename='form-validation.js') }}" defer></script>
+</body>
+</html>

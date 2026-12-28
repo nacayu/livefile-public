@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+if [[ ! -x "$ROOT/.venv/bin/python" ]]; then
+  echo "livefile is not installed; run ./deploy.sh first" >&2
+  exit 2
+fi
+DB="${LIVEFILE_STATE_DIR:-$HOME/.local/state/lan-document-delivery}/hub.sqlite3"
+exec "$ROOT/.venv/bin/python" "$ROOT/server.py" --db "$DB" "$@"

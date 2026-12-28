@@ -1,0 +1,17 @@
+beautifulsoup4==4.14.3
+blinker==1.9.0
+click==8.5.0
+Flask==3.1.2
+itsdangerous==2.2.0
+Jinja2==3.1.6
+latex2mathml==3.77.0
+Markdown==3.7
+MarkupSafe==3.0.4
+Pygments==2.19.2
+pymdown-extensions==10.15
+PyYAML==6.0.4
+soupsieve==2.10
+tinycss2==1.2.1
+typing_extensions==4.16.0
+webencodings==0.6.1
+Werkzeug==3.1.9
